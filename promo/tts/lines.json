@@ -1,0 +1,64 @@
+{
+ "voices": {
+  "zh": "zh-CN-XiaoxiaoNeural",
+  "en": "en-US-JennyNeural",
+  "fr": "fr-FR-DeniseNeural"
+ },
+ "lines": {
+  "s1": {
+   "zh": "截了一张又一张，上一张却被覆盖了？",
+   "en": "You take a screenshot, then another one... and the first one is gone?",
+   "fr": "Une capture, puis une autre... et la première a disparu ?"
+  },
+  "s2": {
+   "zh": "试试 MultiCapture。每一张截图都保留在历史记录里，还能拼成二乘二、三乘三，并排对比。",
+   "en": "Meet MultiCapture. Every capture stays in your history, and you can lay them out two by two or three by three to compare them side by side.",
+   "fr": "Voici MultiCapture. Chaque capture reste dans l'historique, et vous pouvez les afficher en grille, deux par deux ou trois par trois, pour les comparer."
+  },
+  "s3": {
+   "zh": "箭头、方框、编号和文字，画上去以后随时可以再改。",
+   "en": "Arrows, boxes, numbered markers and text. And they all stay editable.",
+   "fr": "Flèches, cadres, repères numérotés et texte, toujours modifiables."
+  },
+  "s4": {
+   "zh": "画笔、填充、取色、裁剪，还有立体图形、表格和特殊符号，标注图纸也很方便。",
+   "en": "Brushes, fill, colour picker and crop, plus 3D shapes, tables and special symbols for marking up drawings.",
+   "fr": "Pinceaux, remplissage, pipette et recadrage, mais aussi formes 3D, tableaux et symboles spéciaux pour annoter vos plans."
+  },
+  "s5": {
+   "zh": "点一下「同位置」，按上次的位置重新截一次，自动对比前后变化，哪里不同，一眼就能看出来。",
+   "en": "Click Same spot to capture exactly the same area again. MultiCapture compares before and after, and highlights every difference.",
+   "fr": "Cliquez sur « Même zone » pour recapturer exactement la même zone : MultiCapture compare l'avant et l'après, et met chaque différence en évidence."
+  },
+  "s6a": {
+   "zh": "网页太长？用滚动长截图，边滚动边截，自动拼成一整张。",
+   "en": "Page too long? Scrolling capture follows the page as it scrolls, and stitches it all into one image.",
+   "fr": "Page trop longue ? La capture défilante suit le défilement et assemble tout en une seule image."
+  },
+  "s6b": {
+   "zh": "还能录屏：框选一块区域，直接录成 MP4 视频。",
+   "en": "You can also record the screen: select an area, and save it straight to an MP4 video.",
+   "fr": "Vous pouvez aussi filmer l'écran : sélectionnez une zone et enregistrez-la directement en vidéo MP4."
+  },
+  "s6": {
+   "zh": "另外还有文字识别和置顶贴图。这些额外功能都在选项里，需要的时候再打开。",
+   "en": "There's also text recognition and pin on top. These extras live in Options, so switch them on when you need them.",
+   "fr": "Il y a aussi la reconnaissance de texte et l'épinglage au premier plan. Ces extras se trouvent dans Options : activez-les quand vous en avez besoin."
+  },
+  "s7": {
+   "zh": "整块白板，一键导出成 PDF、Word 或 Excel 报告。",
+   "en": "Export the whole board as a PDF, Word or Excel report in one click.",
+   "fr": "Exportez tout le tableau en rapport PDF, Word ou Excel, en un clic."
+  },
+  "s8": {
+   "zh": "多款主题，换配色、换图标、换边框。界面支持中文、英文和法文。",
+   "en": "Themes change the colours, icons and frames. And the interface speaks English, Chinese and French.",
+   "fr": "Des thèmes pour changer les couleurs, les icônes et les cadres. Et une interface en français, en anglais et en chinois."
+  },
+  "s9": {
+   "zh": "MultiCapture，免费开源。现在就去微软应用商店下载吧！",
+   "en": "MultiCapture is free and open source. Get it now from the Microsoft Store!",
+   "fr": "MultiCapture est gratuit et open source. Téléchargez-le dès maintenant sur le Microsoft Store !"
+  }
+ }
+}
