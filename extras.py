@@ -648,7 +648,8 @@ def find_shift(prev, cur):
         if tot >= 4 and ok >= 0.85 * tot:
             return d, lo, hi
         # An animated band inside the moving part: the rest matches, the misses sit in a few bands
-        if ok >= 24 and ok >= 0.6 * tot and _bad_runs(bad) <= 3:
+        runs = _bad_runs(bad)
+        if ok >= 24 and (ok >= 0.6 * tot and runs <= 3 or ok >= 0.35 * tot and runs == 1):
             return d, lo, hi
     # Nothing scrolled, only one band changed by itself (e.g. a logo strip at the end of the page):
     # the page did not move.
