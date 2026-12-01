@@ -587,10 +587,22 @@ def row_sigs(img):
     return sigs, info
 
 
+def _bad_runs(rows, gap=6):
+    """Number of separate bands formed by the given (sorted) row numbers, joining bands closer than gap."""
+    runs, last = 0, None
+    for j in rows:
+        if last is None or j - last > gap:
+            runs += 1
+        last = j
+    return runs
+
+
 def find_shift(prev, cur):
     """How far the content moved up between two frames.
     Returns (d, lo, hi): d = shift in pixels (0 = no change), rows lo..hi are the part that scrolls
-    (rows above lo / below hi stay fixed, e.g. a sticky header or footer). None if no match."""
+    (rows above lo / below hi stay fixed, e.g. a sticky header or footer). None if no match.
+    Bands that change by themselves (a scrolling logo strip, a carousel, a video) are tolerated:
+    they may fail to match as long as the rest of the frame matches."""
     ps, pi = prev
     cs, ci = cur
     n = min(len(ps), len(cs))
@@ -625,12 +637,24 @@ def find_shift(prev, cur):
         if m - d < max(6, m // 12):
             continue
         tot = ok = 0
+        bad = []
         for j in range(lo, hi - d):
             if ci[j] or pi[j + d]:
                 tot += 1
-                ok += cs[j] == ps[j + d]
+                if cs[j] == ps[j + d]:
+                    ok += 1
+                else:
+                    bad.append(j)
         if tot >= 4 and ok >= 0.85 * tot:
             return d, lo, hi
+        # An animated band inside the moving part: the rest matches, the misses sit in a few bands
+        if ok >= 24 and ok >= 0.6 * tot and _bad_runs(bad) <= 3:
+            return d, lo, hi
+    # Nothing scrolled, only one band changed by itself (e.g. a logo strip at the end of the page):
+    # the page did not move.
+    still = sum(1 for j in range(n) if (j < lo or j >= hi) and ci[j])
+    if m <= 0.4 * n and still >= 24:
+        return 0, 0, n
     return None
 
 
@@ -666,20 +690,33 @@ class Stitcher:
             span = moving_span(self.last, img)
             if span is None:
                 return "same"
-            self.span_known = True
             x0, x1 = span
-            if 60 <= x1 - x0 < 0.9 * img.width:      # only an inner panel moves: keep just that panel
+            if not 60 <= x1 - x0 < 0.9 * img.width:
+                x0, x1 = 0, img.width
+            # Only an inner panel moves: keep just that panel. Decided at the first real scroll, so an
+            # animation that plays before anything scrolls (a carousel, a logo strip) cannot pick the panel.
+            last = self.last.crop((x0, 0, x1, self.last.height)) if x1 - x0 != img.width else self.last
+            if x1 - x0 != img.width:
+                img = img.crop((x0, 0, x1, img.height))
+            last_sig, sig = row_sigs(last), row_sigs(img)
+            r = find_shift(last_sig, sig)
+            if r is None:
+                return "lost"
+            if r[0] == 0:
+                return "same"
+            self.span_known = True
+            if x1 - x0 != self.w:
                 self.x0, self.x1, self.w = x0, x1, x1 - x0
                 h0 = self.strips[0].height
                 self.strips[0] = self.strips[0].crop((x0, 0, x1, h0))
-                self.last = self.last.crop((x0, 0, x1, self.last.height))
-                self.last_sig = row_sigs(self.last)
-        if self.x1 - self.x0 != img.width:
-            img = img.crop((self.x0, 0, self.x1, img.height))
-        sig = row_sigs(img)
-        r = find_shift(self.last_sig, sig)
-        if r is None:
-            return "lost"
+                self.last, self.last_sig = last, last_sig
+        else:
+            if self.x1 - self.x0 != img.width:
+                img = img.crop((self.x0, 0, self.x1, img.height))
+            sig = row_sigs(img)
+            r = find_shift(self.last_sig, sig)
+            if r is None:
+                return "lost"
         d, lo, hi = r
         if d == 0:
             return "same"
