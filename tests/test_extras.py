@@ -155,6 +155,29 @@ class AnimatedBandTest(unittest.TestCase):
         self.assertEqual(res.crop((0, 0, res.width, self.Y)).tobytes(),
                          self.doc.crop((0, 0, res.width, self.Y)).tobytes())
 
+    def test_band_in_the_middle(self):
+        """A tall strip in the middle of the page, scrolled past in big steps, then a pause on it."""
+        y, h, vh = 1500, 200, 900
+        doc = self.doc
+
+        def at(phase):
+            d = doc.copy()
+            d.paste(marquee(d.width, h, phase), (0, y))
+            return d
+        st = extras.Stitcher(window(at(0), 0, vh))
+        top, results = 0, []
+        while top < doc.height - vh:
+            top = min(top + 300, doc.height - vh)
+            results.append(st.add(window(at(len(results) + 1), top, vh)))
+        self.assertEqual(set(results), {"added"})
+        res = st.result()
+        self.assertEqual(res.size, doc.size)
+        self.assertEqual(res.crop((0, 0, res.width, y)).tobytes(), doc.crop((0, 0, res.width, y)).tobytes())
+        self.assertEqual(res.crop((0, y + h, res.width, res.height)).tobytes(),
+                         doc.crop((0, y + h, res.width, doc.height)).tobytes())
+        st = extras.Stitcher(window(at(0), y - 300, vh))       # stopped with the strip in view
+        self.assertEqual([st.add(window(at(i), y - 300, vh)) for i in (1, 2, 3)], ["same"] * 3)
+
     def test_animation_before_scrolling(self):
         """A narrow strip animating before anything scrolls is not taken for an inner panel."""
         vh = 400
