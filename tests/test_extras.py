@@ -114,6 +114,60 @@ class StitchTest(unittest.TestCase):
         self.assertEqual(st.add(window(doc, 1500, 400)), "lost")
 
 
+def marquee(w, h, phase, seed=3):
+    """A logo strip that slides sideways by itself (phase = animation frame)."""
+    rnd = random.Random(seed)
+    strip = Image.new("RGB", (w * 2, h), (245, 245, 245))
+    d = ImageDraw.Draw(strip)
+    x = 0
+    while x < w * 2:
+        ww = rnd.randint(30, 90)
+        d.rectangle((x, 10 + rnd.randint(0, 20), x + ww, h - 10 - rnd.randint(0, 20)),
+                    fill=(rnd.randint(0, 200), rnd.randint(0, 200), rnd.randint(0, 200)))
+        x += ww + rnd.randint(10, 40)
+    off = (phase * 37) % w
+    return strip.crop((off, 0, off + w, h))
+
+
+class AnimatedBandTest(unittest.TestCase):
+    """A logo strip that keeps sliding near the end of the page must not break the capture."""
+    Y = 2860
+
+    def setUp(self):
+        self.doc = page()
+
+    def doc_at(self, phase, mw=None, mx=0):
+        d = self.doc.copy()
+        d.paste(marquee(mw or d.width, 110, phase), (mx, self.Y))
+        return d
+
+    def test_scroll_to_bottom(self):
+        vh = 400
+        st = extras.Stitcher(window(self.doc_at(0), 0, vh))
+        top, results = 0, []
+        for i in range(1, 15):
+            top = min(top + 300, self.doc.height - vh)
+            results.append(st.add(window(self.doc_at(i), top, vh)))
+        self.assertNotIn("lost", results)
+        self.assertEqual(results[-3:], ["same"] * 3)     # at the bottom the page no longer moves
+        res = st.result()
+        self.assertEqual(res.size, self.doc.size)
+        self.assertEqual(res.crop((0, 0, res.width, self.Y)).tobytes(),
+                         self.doc.crop((0, 0, res.width, self.Y)).tobytes())
+
+    def test_animation_before_scrolling(self):
+        """A narrow strip animating before anything scrolls is not taken for an inner panel."""
+        vh = 400
+        st = extras.Stitcher(window(self.doc_at(0, 300, 100), 2300, vh))
+        self.assertEqual([st.add(window(self.doc_at(i, 300, 100), 2300, vh)) for i in (1, 2, 3)], ["same"] * 3)
+        top = 2300
+        for i in range(4, 7):
+            top += 100
+            self.assertEqual(st.add(window(self.doc_at(i, 300, 100), top, vh)), "added")
+        self.assertEqual(st.w, self.doc.width)
+        self.assertEqual(st.result().height, top - 2300 + vh)
+
+
 class ScrollEndTest(unittest.TestCase):
     """Auto-scroll ends at the end of the page, but not when the window never scrolled at all."""
 
