@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fix**: calibration ("Set scale from a known length") failed as soon as the reference line was drawn, and the measurements of that screenshot stopped showing. The line is now ignored until its real length has been entered.
+- **Fix**: a picture floated on top of a screenshot could disappear (on screen, and in copies / exports) when its left or top edge fell between two pixels at the current zoom.
+- Measurement labels are drawn on whole pixels, so they no longer vanish at some zoom levels with older Pillow versions.
 - **Fix**: thin dark lines across a scrolling (long) screenshot, most visible after exporting it to PDF. They sat at the joins between frames when the page has a sticky header or footer with a shadow or fade (the rows next to it are darkened on screen, and each frame was joined right there). Frames are now joined in the middle of their overlap, away from those edges. A very long screenshot saved as PDF also keeps its page under 200 inches, the largest size Acrobat and many viewers accept.
 - **Fix**: scrolling capture of a web page with a moving band (a sliding logo strip, a carousel, a video) said "Lost track – scroll back up a little" when it reached that band (at the end of the page or in the middle) or the end of the page. Rows that change by themselves are now ignored when the frames are matched, so the capture carries on, and at the end of the page it finishes normally. An animation that plays before anything scrolls no longer makes the capture keep only that part of the width.
 - **Publisher is now BlueAiStudio**: the GitHub account moved from `xieganglaoliu` to `BlueAiStudio`. Online themes, links and the Store publisher name use the new name. The app is still called MultiCapture, and the Store package identity is unchanged, so it updates as before.

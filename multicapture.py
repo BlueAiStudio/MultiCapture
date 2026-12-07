@@ -607,7 +607,8 @@ def draw_label(img, x, y, text, color, fs, anchor="mm"):
         bx, by = x - w / 2 - pad, y - h / 2 - pad
     else:  # "la": left-above
         bx, by = x + pad, y - h - 3 * pad
-    d.rounded_rectangle((bx, by, bx + w + 2 * pad, by + h + 2 * pad), radius=max(2, fs * 0.3),
+    bx, by = round(bx), round(by)     # whole pixels: older Pillow fails on some fractional boxes
+    d.rounded_rectangle((bx, by, bx + round(w + 2 * pad), by + round(h + 2 * pad)), radius=max(2, fs * 0.3),
                         fill=color, outline="#FFFFFF", width=1)
     d.multiline_text((bx + pad - bb[0], by + pad - bb[1]), text, font=font, fill=contrast(color), spacing=2)
 
@@ -875,7 +876,7 @@ def d_dist(img, o, s, tf, sc):
         for (x, y) in (p1, p2):
             d.line((x - nx * t, y - ny * t, x + nx * t, y + ny * t), fill=o["color"], width=w)
         px = math.hypot(o["p"][1][0] - o["p"][0][0], o["p"][1][1] - o["p"][0][1])
-        txt = (f"Ref {o['real']:g} {o['unit']}" if calib else fmt_len(px, sc))
+        txt = (f"Ref {o['real']:g} {o['unit']}" if calib and "real" in o else fmt_len(px, sc))
         fs = o.get("fs", 14) * s
         off = fs * 1.1
         if ny > 0:
@@ -3147,7 +3148,7 @@ class App:
             self.canvas.focus_set()
 
     def scale_of(self, it):
-        cal = [o for o in it["objs"] if o["type"] == "calib"]
+        cal = [o for o in it["objs"] if o["type"] == "calib" and "real" in o]   # a line still being drawn has no length yet
         if cal:
             o = cal[-1]
             px = math.hypot(o["p"][1][0] - o["p"][0][0], o["p"][1][1] - o["p"][0][1])
@@ -6109,7 +6110,8 @@ class App:
                 continue
             n += 1
             if t == "calib":
-                out.append((tr(TOOL_NAMES[t]), f"{o['real']:g}", o["unit"], n))
+                if "real" in o:
+                    out.append((tr(TOOL_NAMES[t]), f"{o['real']:g}", o["unit"], n))
             elif t == "dist":
                 (x1, y1), (x2, y2) = o["p"]
                 out.append((tr("Distance"), num(math.hypot(x2 - x1, y2 - y1) * k), u, n))

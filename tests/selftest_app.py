@@ -428,6 +428,33 @@ app.undo_btn._click(None)       # greyed: does nothing
 assert len(it["objs"]) == n
 print("undo / redo buttons OK")
 
+# Calibration: draw a reference line, give its real length, then a distance uses that unit
+class FakeScale:
+    def __init__(self, *a, **k):
+        self.result = (50.0, "mm", False)
+
+
+real_scale, mc.ScaleDialog = mc.ScaleDialog, FakeScale
+app.set_view("Single")
+app.select_item(app.items[0])
+it = app.sel
+app.set_tool("calib")
+app.on_press(at(10, 20))
+app.on_drag(at(60, 20))
+pump(0.1)                         # renders while the reference line has no length yet
+app.on_drag(at(110, 20))
+app.on_release(at(110, 20))
+mc.ScaleDialog = real_scale
+k, u = app.scale_of(it)
+assert u == "mm" and abs(k - 0.5) < 1e-6, (k, u)
+app.set_tool("dist")
+app.on_press(at(10, 60))
+app.on_drag(at(50, 60))
+app.on_release(at(50, 60))
+rows = app.measure_rows(it)
+assert rows[-1][0] == mc.tr("Distance") and rows[-1][2] == "mm", rows
+print("calibration OK", rows[-1])
+
 root.state("zoomed")              # a maximized window stays maximized after a capture
 pump(0.3)
 app._hide_windows()
