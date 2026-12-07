@@ -1408,10 +1408,16 @@ SAVE_FILETYPES = [("PNG image", "*.png"), ("JPEG image", "*.jpg"), ("BMP image",
                   ("TIFF image", "*.tif"), ("WebP image", "*.webp"), ("PDF document", "*.pdf")]
 
 
+def pdf_dpi(pages):
+    """96 dpi (screen size), raised for a very long screenshot so that no page is taller than 200 inches
+    (14400 pt, the largest page Acrobat / many viewers accept: taller pages are cut or rendered badly)."""
+    return max(96.0, max(max(p.width, p.height) for p in pages) / 199.0)
+
+
 def save_image(img, p):
     ext = os.path.splitext(p)[1].lower()
     if ext == ".pdf":
-        img.convert("RGB").save(p, "PDF", resolution=96)
+        img.convert("RGB").save(p, "PDF", resolution=pdf_dpi([img]))
     elif ext in (".jpg", ".jpeg"):
         img.convert("RGB").save(p, quality=95)
     elif ext == ".bmp":
@@ -6054,7 +6060,7 @@ class App:
             pages = [self.out_image(it, title=True).convert("RGB") for it in items]
             if pages:
                 p = unique_path(folder, prefix, ".pdf")
-                pages[0].save(p, "PDF", resolution=96, save_all=True, append_images=pages[1:])
+                pages[0].save(p, "PDF", resolution=pdf_dpi(pages), save_all=True, append_images=pages[1:])
                 out.append(p)
         else:
             items = [it for it in reversed(self.items) if what == "each" or it.get("dirty")]
@@ -6079,7 +6085,7 @@ class App:
             return
         try:
             pages = [self.out_image(it, title=True).convert("RGB") for it in items]
-            pages[0].save(p, "PDF", resolution=96, save_all=True, append_images=pages[1:])
+            pages[0].save(p, "PDF", resolution=pdf_dpi(pages), save_all=True, append_images=pages[1:])
         except Exception as ex:
             messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
             return

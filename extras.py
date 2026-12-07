@@ -681,6 +681,7 @@ class Stitcher:
         self.strips = [first]
         self.last, self.last_sig = first, row_sigs(first)
         self.done = first.height      # rows of the last frame already in the result
+        self.top = 0                  # first row of the last frame that the last strip holds
         self.height = first.height
         self.matched = False
         self.max_h = max_h
@@ -726,10 +727,25 @@ class Stitcher:
             self.strips[0] = self.strips[0].crop((0, 0, self.w, hi))
             self.done = self.height = hi
         start = max(lo, self.done - d)
+        # Rows lo..start of this frame are already in the result (from the last frame). Put the seam in
+        # the middle of that overlap rather than at its edge: the rows right next to a fixed header or
+        # footer are often darkened by its shadow or a fade, which left thin dark lines at every seam.
+        a = max(lo, self.top - d)
+        if hi > start and start - a >= 2:
+            seam = (a + start) // 2
+            cut = min(start - seam, self.strips[-1].height - 1)
+            if cut > 0:
+                last = self.strips[-1]
+                self.strips[-1] = last.crop((0, 0, self.w, last.height - cut))
+                self.height -= cut
+                start -= cut
         end = max(hi, start)
         if end > start:
             self.strips.append(img.crop((0, start, self.w, end)))
             self.height += end - start
+            self.top = start
+        else:
+            self.top -= d
         self.done = end
         self.last, self.last_sig = img, sig
         return "full" if self.height >= self.max_h else "added"
