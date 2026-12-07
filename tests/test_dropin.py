@@ -83,6 +83,14 @@ class DropTests(unittest.TestCase):
         self.assertEqual(b[2:], [300, 200])
         self.assertGreater(b[2] - b[0], 0)
 
+    def test_scaled_box_past_edge(self):
+        """The visible part may start a fraction of a pixel before the picture (zoomed views)."""
+        st = dropin.OverlayStore()
+        key = st.put(Image.new("RGBA", (300, 120), (0, 160, 0, 255)))
+        im = st.scaled(key, (150, 60), (-0.4, -0.7, 300.3, 120.2), 100)
+        self.assertEqual(im.size, (150, 60))
+        self.assertEqual(im.getpixel((75, 30)), (0, 160, 0, 255))
+
     def test_store(self):
         st = dropin.OverlayStore()
         im = Image.new("RGBA", (64, 32), (0, 128, 255, 255))
