@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "name": {"zh": "新年", "en": "New Year", "fr": "Nouvel An"},
+  "author": "HAO",
+  "version": "1.0",
+  "description": {
+    "zh": "喜庆红金色，工具都是小红灯笼，烟花、红包和鞭炮；截图套上红金边框。",
+    "en": "Festive red and gold: every tool is a little lantern, with fireworks, red envelopes and firecrackers; screenshots get a red and gold frame.",
+    "fr": "Rouge et or festifs : chaque outil est une petite lanterne, avec feux d'artifice, enveloppes rouges et pétards ; les captures ont un cadre rouge et or."
+  },
+  "colors": {
+    "accent": "#D7261E",
+    "accent_dark": "#B01C15",
+    "accent_light": "#FDE6DC",
+    "bg": "#FFF7EC",
+    "panel": "#FFFCF6",
+    "border": "#F1D9B5",
+    "text": "#3A1D12",
+    "muted": "#8C6A55",
+    "canvas": "#FBEFDD",
+    "button": "#FCEBD6",
+    "button_hover": "#F8DCB8",
+    "hover": "#FDF0DE",
+    "icon": "#A3170F",
+    "icon_accent": "#E0A314",
+    "shadow": "#E9CFA8",
+    "notes_bg": "#FFFFFF",
+    "tooltip_bg": "#A3170F",
+    "tooltip_text": "#FFE9A8",
+    "success": "#2E7D32"
+  },
+  "decorations": {"header": {"image": "header.png"}, "canvas": {"image": "canvas.png", "anchor": "ne", "margin": 0}},
+  "frame": {
+    "image": "frame.png",
+    "slice": [36, 36, 36, 36],
+    "edges": "tile",
+    "margin": 80,
+    "canvas": "#FFF7EC",
+    "background": "#FFFFFF",
+    "padding": 6,
+    "caption": {"height": 40, "text": "{date}  ·  {time}", "color": "#B01C15", "size": 22},
+    "ornaments": [
+      {"image": "deco/lantern.png", "anchor": "nw", "size": 130, "offset": [24, 10]},
+      {"image": "deco/lantern.png", "anchor": "ne", "size": 130, "offset": [-24, 10]},
+      {"image": "deco/firework.png", "anchor": "n", "size": 90, "offset": [-150, -8]},
+      {"image": "deco/firework_red.png", "anchor": "n", "size": 70, "offset": [150, -4]},
+      {"image": "deco/firecracker.png", "anchor": "se", "size": 100, "offset": [-10, -12]},
+      {"image": "deco/coin.png", "anchor": "sw", "size": 70, "offset": [10, -6]},
+      {"image": "deco/plum.png", "anchor": "sw", "size": 60, "offset": [58, 4]}
+    ]
+  }
+}

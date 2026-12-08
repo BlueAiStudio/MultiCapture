@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "name": {"zh": "冬天", "en": "Winter", "fr": "Hiver"},
+  "author": "HAO",
+  "version": "1.0",
+  "description": {
+    "zh": "冰蓝色界面，雪花、雪人和松树；截图上方积着一层雪。",
+    "en": "Icy blue look with snowflakes, a snowman and pine trees; screenshots get a snow-capped frame.",
+    "fr": "Apparence bleu glacier avec flocons, bonhomme de neige et sapins ; les captures ont un cadre enneigé."
+  },
+  "colors": {
+    "accent": "#2D8FD5",
+    "accent_dark": "#1F74B3",
+    "accent_light": "#DCEFFD",
+    "bg": "#F2F8FD",
+    "panel": "#FBFDFF",
+    "border": "#CFE3F3",
+    "text": "#1C3248",
+    "muted": "#6584A0",
+    "canvas": "#E9F3FB",
+    "button": "#E6F1FA",
+    "button_hover": "#D3E7F7",
+    "hover": "#EAF4FC",
+    "icon": "#1D4F7A",
+    "icon_accent": "#2D8FD5",
+    "shadow": "#C3D8EA",
+    "notes_bg": "#FFFFFF",
+    "tooltip_bg": "#1D4F7A",
+    "tooltip_text": "#FFFFFF"
+  },
+  "decorations": {"header": {"image": "header.png"}, "canvas": {"image": "canvas.png", "anchor": "sw", "margin": 0}},
+  "frame": {
+    "image": "frame.png",
+    "slice": [36, 36, 36, 36],
+    "edges": "tile",
+    "margin": 80,
+    "canvas": "#F2F8FD",
+    "background": "#FFFFFF",
+    "padding": 6,
+    "caption": {"height": 40, "text": "{date}  ·  {time}", "color": "#2D6FA8", "size": 22},
+    "ornaments": [
+      {"image": "deco/snowman.png", "anchor": "se", "size": 150, "offset": [-20, -30]},
+      {"image": "deco/pine.png", "anchor": "sw", "size": 120, "offset": [20, -20]},
+      {"image": "deco/snowflake.png", "anchor": "nw", "size": 86, "offset": [10, 10]},
+      {"image": "deco/snowflake_blue.png", "anchor": "ne", "size": 64, "offset": [-6, 6]},
+      {"image": "deco/snowflake.png", "anchor": "n", "size": 40, "offset": [-140, 0]},
+      {"image": "deco/snowflake_blue.png", "anchor": "n", "size": 30, "offset": [120, 2]}
+    ]
+  }
+}
