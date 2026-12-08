@@ -378,6 +378,85 @@ def gingerbread(px):
     return im
 
 
+def santa(px):
+    """Head of a jolly man in a red hat with a white beard."""
+    im, d, S = canvas(px)
+    skin, red, white = rgb("#F6C9A8"), rgb("#D32F2F"), rgb("#FFFFFF")
+    # beard
+    for x, y, r in ((.5, .7, .3), (.3, .6, .18), (.7, .6, .18), (.38, .8, .17), (.62, .8, .17), (.5, .86, .14)):
+        d.ellipse((S * (x - r), S * (y - r), S * (x + r), S * (y + r)), fill=white)
+    d.ellipse((S * .26, S * .3, S * .74, S * .68), fill=skin)
+    # hat flopping to the right, with a pom-pom
+    d.polygon([(S * .2, S * .36), (S * .48, S * .02), (S * .84, S * .2), (S * .8, S * .36)], fill=red)
+    d.ellipse((S * .76, S * .14, S * .96, S * .34), fill=white)
+    d.rounded_rectangle((S * .16, S * .3, S * .84, S * .42), radius=S * .06, fill=white)
+    # face
+    for x in (.41, .59):
+        d.ellipse((S * (x - .03), S * .46, S * (x + .03), S * .52), fill=rgb("#3E2723"))
+    for x in (.33, .67):
+        d.ellipse((S * (x - .05), S * .52, S * (x + .05), S * .6), fill=rgb("#F48A8A", 160))
+    d.ellipse((S * .3, S * .58, S * .5, S * .68), fill=white)
+    d.ellipse((S * .5, S * .58, S * .7, S * .68), fill=white)
+    d.ellipse((S * .45, S * .52, S * .55, S * .61), fill=rgb("#EC9A86"))
+    d.arc((S * .44, S * .64, S * .56, S * .74), 20, 160, fill=rgb("#B23A3A"), width=int(S * .02))
+    return im
+
+
+def reindeer_head(px):
+    im, d, S = canvas(px)
+    brown, dark, light = rgb("#9A6136"), rgb("#5D3A1E"), rgb("#D9B48A")
+    w = int(S * .045)
+    for s in (-1, 1):
+        cx = S * .5 + s * S * .12
+        d.line((cx, S * .3, cx + s * S * .2, S * .04), fill=dark, width=w)
+        d.line((cx + s * S * .1, S * .17, cx + s * S * .3, S * .14), fill=dark, width=w)
+        d.line((cx + s * S * .16, S * .09, cx + s * S * .1, S * .0), fill=dark, width=w)
+        d.ellipse((S * .5 + s * S * .3 - S * .1, S * .3, S * .5 + s * S * .3 + S * .1, S * .42), fill=brown)
+    d.ellipse((S * .28, S * .24, S * .72, S * .74), fill=brown)
+    d.ellipse((S * .32, S * .56, S * .68, S * .92), fill=light)
+    for x in (.41, .59):
+        d.ellipse((S * (x - .035), S * .42, S * (x + .035), S * .5), fill=rgb("#2B1B10"))
+        d.ellipse((S * (x - .012), S * .43, S * (x + .01), S * .45), fill=rgb("#FFFFFF"))
+    nose = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(nose).ellipse((S * .42, S * .6, S * .58, S * .74), fill=rgb("#E53935"))
+    im.alpha_composite(blur_glow(nose, "#FF6F61", S * .03))
+    d = ImageDraw.Draw(im)
+    d.ellipse((S * .45, S * .62, S * .5, S * .66), fill=rgb("#FFFFFF", 180))
+    d.arc((S * .42, S * .72, S * .58, S * .84), 20, 160, fill=dark, width=int(S * .02))
+    return im
+
+
+def reindeer(px):
+    """Standing reindeer seen from the side, facing left."""
+    im, d, S = canvas(px)
+    brown, dark, light = rgb("#9A6136"), rgb("#5D3A1E"), rgb("#D9B48A")
+    w = int(S * .05)
+    for x in (.34, .42, .66, .74):
+        d.line((S * x, S * .6, S * x, S * .94), fill=brown if x in (.42, .74) else dark, width=w)
+        d.rectangle((S * x - w / 2, S * .92, S * x + w / 2, S * .96), fill=dark)
+    d.ellipse((S * .28, S * .44, S * .82, S * .7), fill=brown)
+    d.ellipse((S * .78, S * .44, S * .88, S * .52), fill=rgb("#FFFFFF"))
+    d.polygon([(S * .3, S * .52), (S * .4, S * .5), (S * .3, S * .26), (S * .22, S * .3)], fill=brown)
+    d.ellipse((S * .1, S * .2, S * .32, S * .36), fill=brown)
+    d.ellipse((S * .04, S * .26, S * .16, S * .34), fill=light)
+    nose = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(nose).ellipse((S * .01, S * .26, S * .07, S * .32), fill=rgb("#E53935"))
+    im.alpha_composite(blur_glow(nose, "#FF6F61", S * .02))
+    d = ImageDraw.Draw(im)
+    d.ellipse((S * .17, S * .24, S * .2, S * .27), fill=rgb("#2B1B10"))
+    d.ellipse((S * .26, S * .18, S * .34, S * .24), fill=brown)
+    aw = int(S * .025)
+    d.line((S * .22, S * .2, S * .3, S * .04), fill=dark, width=aw)
+    d.line((S * .26, S * .12, S * .36, S * .08), fill=dark, width=aw)
+    d.line((S * .28, S * .07, S * .26, S * .0), fill=dark, width=aw)
+    d.line((S * .18, S * .2, S * .14, S * .06), fill=dark, width=aw)
+    d.line((S * .15, S * .1, S * .08, S * .07), fill=dark, width=aw)
+    # red collar with a bell
+    d.line((S * .26, S * .42, S * .38, S * .42), fill=rgb("#D32F2F"), width=int(S * .04))
+    d.ellipse((S * .29, S * .43, S * .35, S * .49), fill=rgb("#F2B629"))
+    return im
+
+
 def make_christmas():
     tid = "christmas"
     for key in themes.TOOL_ICON_KEYS:
@@ -386,7 +465,7 @@ def make_christmas():
     cp.alpha_composite(bauble(60, "#2E7D32"), (0, 0))
     cp.alpha_composite(bauble(60, "#D32F2F"), (36 * SS, 36 * SS))
     head = {
-        "capture": star(96, "#FFC928"),
+        "capture": santa(96),
         "copy": cp,
         "save": gift(96),
         "delete": candy_cane(96),
@@ -394,7 +473,7 @@ def make_christmas():
         "help": stocking(96),
         "themes": xmas_tree(96),
         "pin": holly(96),
-        "ocr": gingerbread(96),
+        "ocr": reindeer_head(96),
         "record": bauble(96, "#D32F2F", band="#FFD54F"),
     }
     for k, im in head.items():
@@ -406,6 +485,9 @@ def make_christmas():
     save(down(bauble(140, "#D32F2F", band="#FFD54F"), (140, 140)), tid, "deco", "bauble.png")
     save(down(star(100, "#FFC928"), (100, 100)), tid, "deco", "star.png")
     save(down(candy_cane(140), (140, 140)), tid, "deco", "candy_cane.png")
+    save(down(santa(220), (220, 220)), tid, "deco", "santa.png")
+    save(down(reindeer(200), (200, 200)), tid, "deco", "reindeer.png")
+    save(down(reindeer_head(140), (140, 140)), tid, "deco", "reindeer_head.png")
     # 9-slice frame: candy-cane stripes; the period (24 px) divides the tiled middle (240 - 2*36 = 168)
     S, B = 240, 36
     st = Image.new("RGBA", (S * SS, S * SS), rgb("#FFFFFF"))
@@ -438,11 +520,11 @@ def make_christmas():
     W, H = 340, 88
     hd = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(hd)
-    pts = [(x * SS, (10 + 22 * abs(math.sin(x / 34))) * SS) for x in range(0, W - 70, 2)]
+    pts = [(x * SS, (10 + 22 * abs(math.sin(x / 34))) * SS) for x in range(0, W - 150, 2)]
     d.line(pts, fill=rgb("#2E5E34"), width=2 * SS)
     hd = down(hd, (W, H))
     cols = ["#E53935", "#FFC928", "#43A047", "#1E88E5", "#AB47BC"]
-    for i, x in enumerate(range(12, W - 80, 22)):
+    for i, x in enumerate(range(12, W - 160, 22)):
         y = 10 + 22 * abs(math.sin(x / 34))
         b = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
         bd = ImageDraw.Draw(b)
@@ -450,12 +532,15 @@ def make_christmas():
         bd.rectangle((17, 10, 23, 16), fill=rgb("#455A64"))
         b = blur_glow(b, cols[i % 5], 4)
         hd.alpha_composite(b, (int(x - 20), int(y - 10)))
-    hd.alpha_composite(down(xmas_tree(84), (84, 84)), (W - 84, 2))
+    hd.alpha_composite(down(reindeer_head(80), (80, 80)), (W - 150, 6))
+    hd.alpha_composite(down(santa(84), (84, 84)), (W - 84, 2))
     save(hd, tid, "header.png")
     # canvas: a tree with presents in the lower right corner
     W, H = 440, 360
     cv = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    cv.alpha_composite(down(xmas_tree(300), (300, 300)), (W - 320, 20))
+    cv.alpha_composite(down(xmas_tree(260), (260, 260)), (W - 270, 20))
+    cv.alpha_composite(down(reindeer(170), (170, 170)), (W - 440, H - 200))
+    cv.alpha_composite(down(santa(130), (130, 130)), (W - 150, H - 230))
     cv.alpha_composite(down(gift(110), (110, 110)), (W - 380, H - 110))
     cv.alpha_composite(down(gift(90, "#2E7D32", "#FFFFFF"), (90, 90)), (W - 100, H - 90))
     cv.alpha_composite(down(gift(70, "#1E88E5", "#FFFFFF"), (70, 70)), (W - 270, H - 72))
@@ -467,39 +552,32 @@ def make_christmas():
     save(cv, tid, "canvas.png")
 
 
-# =========================================================================== new year
-GOLD, GOLD_D, RED, RED_D = "#F6C343", "#C99316", "#D7261E", "#A3170F"
+# =========================================================================== new year (31 December -> 1 January)
+GOLD, GOLD_D, NAVY, NAVY_D = "#F2C14E", "#C8941E", "#1E1B4B", "#120F33"
+BALLOONS = [("#F2C14E", "#3A2A05", "#7A4E00"), ("#8E6BEF", "#FFFFFF", "#FFE08A"),
+            ("#D8DEE6", "#1E1B4B", "#6E56CF"), ("#EC4F8C", "#FFFFFF", "#FFE08A")]
 
 
-def lantern(px, color=RED, gold=GOLD, tassel=True):
+def balloon(px, color, string=True):
     im, d, S = canvas(px)
-    d.line((S * .5, 0, S * .5, S * .12), fill=rgb(gold), width=int(S * .03))
-    d.rounded_rectangle((S * .32, S * .1, S * .68, S * .2), radius=S * .03, fill=rgb(gold))
-    d.ellipse((S * .1, S * .16, S * .9, S * .8), fill=rgb(color))
-    for w in (.26, .12):
-        d.arc((S * (.5 - w), S * .16, S * (.5 + w), S * .8), 90, 270, fill=rgb(RED_D), width=int(S * .02))
-        d.arc((S * (.5 - w), S * .16, S * (.5 + w), S * .8), 270, 90, fill=rgb(RED_D), width=int(S * .02))
-    d.line((S * .5, S * .16, S * .5, S * .8), fill=rgb(RED_D), width=int(S * .02))
-    d.rounded_rectangle((S * .32, S * .76, S * .68, S * .86), radius=S * .03, fill=rgb(gold))
-    if tassel:
-        d.rectangle((S * .46, S * .86, S * .54, S * .9), fill=rgb(gold))
-        d.polygon([(S * .44, S * .9), (S * .56, S * .9), (S * .6, S * 1.0), (S * .4, S * 1.0)], fill=rgb(color))
-    d.ellipse((S * .2, S * .28, S * .32, S * .44), fill=rgb("#FFFFFF", 70))
+    d.ellipse((S * .14, S * .02, S * .86, S * .8), fill=rgb(color))
+    d.polygon([(S * .44, S * .84), (S * .56, S * .84), (S * .5, S * .77)], fill=rgb(color))
+    if string:
+        d.line([(S * .5, S * .84), (S * .46, S * .9), (S * .54, S * .95), (S * .5, S * 1.0)], fill=rgb("#B0B6C3"),
+               width=int(S * .015))
+    d.ellipse((S * .26, S * .12, S * .38, S * .28), fill=rgb("#FFFFFF", 140))
     return im
 
 
 def ny_icon(key, px=96):
-    """Round red lantern with the tool drawn in gold."""
-    im, d, S = canvas(px)
-    d.rounded_rectangle((S * .34, S * .0, S * .66, S * .1), radius=S * .03, fill=rgb(GOLD))
-    d.ellipse((S * .04, S * .06, S * .96, S * .94), fill=rgb(RED))
-    d.ellipse((S * .1, S * .12, S * .9, S * .88), outline=rgb(GOLD, 200), width=int(S * .025))
-    d.rounded_rectangle((S * .34, S * .9, S * .66, S * 1.0), radius=S * .03, fill=rgb(GOLD))
-    im = down(im, (px, px))
-    return with_glyph(im, key, "#FFE27A", "#FFFFFF", frac=.5)
+    """Every tool is a party balloon."""
+    i = themes.TOOL_ICON_KEYS.index(key) if key in themes.TOOL_ICON_KEYS else 0
+    col, g1, g2 = BALLOONS[i % len(BALLOONS)]
+    im = down(balloon(px, col), (px, px))
+    return with_glyph(im, key, g1, g2, frac=.44, dy=-.08)
 
 
-def firework(px, colors=("#FFD54F", "#FF7043", "#FFF59D"), rays=16):
+def firework(px, colors=("#F2C14E", "#FFF3C4", "#FF8FB1"), rays=16):
     im, d, S = canvas(px)
     c = S / 2
     for i in range(rays):
@@ -515,158 +593,232 @@ def firework(px, colors=("#FFD54F", "#FF7043", "#FFF59D"), rays=16):
     return blur_glow(im, colors[0], S * .02)
 
 
-def coin(px):
-    im, d, S = canvas(px)
-    d.ellipse((S * .04, S * .04, S * .96, S * .96), fill=rgb(GOLD), outline=rgb(GOLD_D), width=int(S * .05))
-    d.ellipse((S * .16, S * .16, S * .84, S * .84), outline=rgb(GOLD_D), width=int(S * .025))
-    d.rectangle((S * .38, S * .38, S * .62, S * .62), fill=(0, 0, 0, 0), outline=rgb(GOLD_D), width=int(S * .04))
-    m = Image.new("L", (S, S), 255)
-    ImageDraw.Draw(m).rectangle((S * .4, S * .4, S * .6, S * .6), fill=0)
-    im.putalpha(Image.composite(im.getchannel("A"), Image.new("L", (S, S), 0), m))
-    d = ImageDraw.Draw(im)
-    d.ellipse((S * .2, S * .18, S * .34, S * .3), fill=rgb("#FFFFFF", 110))
-    return im
+FW_GOLD = ("#F2C14E", "#FFF3C4", "#FFB74D")
+FW_PINK = ("#FF5C9A", "#FFD1E3", "#F2C14E")
+FW_BLUE = ("#6FC3FF", "#E3F4FF", "#B39DFF")
 
 
-def red_envelope(px):
-    im, d, S = canvas(px)
-    d.rounded_rectangle((S * .18, S * .06, S * .82, S * .94), radius=S * .06, fill=rgb(RED))
-    d.chord((S * .02, S * -.3, S * .98, S * .44), 0, 180, fill=rgb(RED_D))
-    d.ellipse((S * .38, S * .3, S * .62, S * .54), fill=rgb(GOLD))
-    d.rectangle((S * .46, S * .38, S * .54, S * .46), fill=rgb(RED_D))
-    for y in (.66, .76):
-        d.line((S * .32, S * y, S * .68, S * y), fill=rgb(GOLD, 200), width=int(S * .025))
-    return im
-
-
-def firecracker(px):
+def flute(px, tilt=0, fill_col="#F7D774"):
     im, d, S = canvas(px)
     lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     ld = ImageDraw.Draw(lay)
-    ld.rounded_rectangle((S * .36, S * .24, S * .64, S * .9), radius=S * .04, fill=rgb(RED))
-    for y in (.3, .82):
-        ld.rectangle((S * .36, S * y, S * .64, S * (y + .05)), fill=rgb(GOLD))
-    ld.rectangle((S * .4, S * .46, S * .6, S * .66), outline=rgb(GOLD), width=int(S * .02))
-    ld.line((S * .5, S * .24, S * .56, S * .12), fill=rgb("#5D4037"), width=int(S * .025))
-    lay = lay.rotate(-18, resample=Image.BICUBIC, center=(S / 2, S / 2))
-    im.alpha_composite(lay)
-    sp = down(star(40, "#FFD54F", 6, .35), (40 * SS // 2, 40 * SS // 2))
-    sp = sp.resize((int(S * .3), int(S * .3)), Image.LANCZOS)
-    im.alpha_composite(blur_glow(sp, "#FF9800", S * .015), (int(S * .56), int(S * .0)))
+    glass = rgb("#E8F1FA", 210)
+    ld.polygon([(S * .34, S * .04), (S * .66, S * .04), (S * .58, S * .5), (S * .42, S * .5)], fill=glass)
+    ld.polygon([(S * .355, S * .16), (S * .645, S * .16), (S * .58, S * .48), (S * .42, S * .48)], fill=rgb(fill_col))
+    for x, y in ((.46, .3), (.54, .38), (.5, .22)):
+        ld.ellipse((S * (x - .015), S * (y - .015), S * (x + .015), S * (y + .015)), fill=rgb("#FFFFFF", 220))
+    ld.rectangle((S * .48, S * .5, S * .52, S * .86), fill=glass)
+    ld.ellipse((S * .32, S * .84, S * .68, S * .92), fill=glass)
+    ld.line((S * .38, S * .08, S * .44, S * .44), fill=rgb("#FFFFFF", 200), width=int(S * .02))
+    im.alpha_composite(lay.rotate(tilt, resample=Image.BICUBIC, center=(S * .5, S * .9)))
     return im
 
 
-def ingot(px):
+def cheers(px):
     im, d, S = canvas(px)
-    d.ellipse((S * .3, S * .2, S * .7, S * .56), fill=rgb("#FFDB6E"))
-    d.chord((S * .02, S * .1, S * .98, S * .86), 0, 180, fill=rgb(GOLD))
-    d.ellipse((S * .02, S * .32, S * .3, S * .56), fill=rgb(GOLD))
-    d.ellipse((S * .7, S * .32, S * .98, S * .56), fill=rgb(GOLD))
-    d.chord((S * .14, S * .5, S * .86, S * .9), 0, 180, fill=rgb(GOLD_D))
-    d.ellipse((S * .4, S * .26, S * .5, S * .34), fill=rgb("#FFFFFF", 140))
+    a = flute(px, 16)
+    b = flute(px, -16)
+    im.alpha_composite(a, (int(-S * .14), 0))
+    im.alpha_composite(b, (int(S * .14), 0))
+    sp = star(int(px * .28), "#FFF3C4", 4, .3)
+    im.alpha_composite(sp, (int(S * .36), 0))
     return im
 
 
-def knot(px, color=RED):
-    """A diamond-shaped decorative knot with a tassel (original simple geometry)."""
+def champagne(px):
+    im, d, S = canvas(px)
+    lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(lay)
+    ld.rounded_rectangle((S * .32, S * .42, S * .68, S * .98), radius=S * .08, fill=rgb("#1F5E3A"))
+    ld.polygon([(S * .32, S * .5), (S * .42, S * .26), (S * .58, S * .26), (S * .68, S * .5)], fill=rgb("#1F5E3A"))
+    ld.rectangle((S * .42, S * .1, S * .58, S * .3), fill=rgb(GOLD))
+    ld.rectangle((S * .4, S * .06, S * .6, S * .12), fill=rgb(GOLD_D))
+    ld.rectangle((S * .34, S * .58, S * .66, S * .78), fill=rgb("#FFF6DD"))
+    ld.rectangle((S * .34, S * .62, S * .66, S * .64), fill=rgb(GOLD))
+    ld.rectangle((S * .34, S * .72, S * .66, S * .74), fill=rgb(GOLD))
+    ld.line((S * .38, S * .46, S * .38, S * .92), fill=rgb("#FFFFFF", 90), width=int(S * .03))
+    im.alpha_composite(lay.rotate(-20, resample=Image.BICUBIC, center=(S / 2, S * .6)))
+    d = ImageDraw.Draw(im)
+    for x, y, r in ((.62, .1, .04), (.72, .04, .03), (.7, .16, .025), (.8, .1, .02)):
+        d.ellipse((S * (x - r), S * (y - r), S * (x + r), S * (y + r)), fill=rgb("#FFF3C4"))
+    return im
+
+
+def clock(px):
     im, d, S = canvas(px)
     c = S / 2
-    d.line((c, 0, c, S * .12), fill=rgb(color), width=int(S * .04))
-    sq = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sq)
-    sd.rectangle((S * .3, S * .14, S * .7, S * .54), outline=rgb(color), width=int(S * .06))
-    for t in (.27, .41):
-        sd.line((S * .3, S * t, S * .7, S * t), fill=rgb(color), width=int(S * .04))
-        sd.line((S * (t + .03), S * .14, S * (t + .03), S * .54), fill=rgb(color), width=int(S * .04))
-    sd.line((S * .64, S * .14, S * .64, S * .54), fill=rgb(color), width=int(S * .04))
-    for x, y in ((.3, .14), (.7, .14), (.3, .54), (.7, .54)):
-        sd.ellipse((S * (x - .06), S * (y - .06), S * (x + .06), S * (y + .06)), fill=rgb(color))
-    sq = sq.rotate(45, resample=Image.BICUBIC, center=(c, S * .34))
-    im.alpha_composite(sq)
-    d = ImageDraw.Draw(im)
-    d.ellipse((c - S * .06, S * .6, c + S * .06, S * .7), fill=rgb(GOLD))
-    d.polygon([(c - S * .05, S * .68), (c + S * .05, S * .68), (c + S * .1, S * 1.0), (c - S * .1, S * 1.0)],
-              fill=rgb(color))
-    for x in (-.05, 0, .05):
-        d.line((c + S * x, S * .72, c + S * x * 1.8, S * .99), fill=rgb(RED_D), width=int(S * .01))
+    d.ellipse((S * .04, S * .04, S * .96, S * .96), fill=rgb(GOLD))
+    d.ellipse((S * .1, S * .1, S * .9, S * .9), fill=rgb("#FFFDF5"))
+    for i in range(12):
+        a = i * math.pi / 6
+        r0 = S * (.32 if i % 3 else .28)
+        d.line((c + r0 * math.sin(a), c - r0 * math.cos(a), c + S * .37 * math.sin(a), c - S * .37 * math.cos(a)),
+               fill=rgb(NAVY), width=int(S * (.04 if i % 3 == 0 else .02)))
+    # five to midnight
+    d.line((c, c, c, c - S * .3), fill=rgb(NAVY), width=int(S * .05))
+    a = -math.pi / 6 * .35
+    d.line((c, c, c + S * .34 * math.sin(a), c - S * .34 * math.cos(a)), fill=rgb("#E0457B"), width=int(S * .03))
+    d.ellipse((c - S * .05, c - S * .05, c + S * .05, c + S * .05), fill=rgb(NAVY))
     return im
 
 
-def plum(px):
-    return flower(px, "#F06292", "#FFD54F", n=5, petal_len=.46, petal_w=.4, centre_r=.14, inner="#FFFFFF")
+def party_hat(px, color="#8E6BEF", stripe=GOLD):
+    im, d, S = canvas(px)
+    tri = [(S * .5, S * .1), (S * .2, S * .88), (S * .8, S * .88)]
+    d.polygon(tri, fill=rgb(color))
+    m = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(m).polygon(tri, fill=255)
+    st = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(st)
+    for y in (.38, .6, .8):
+        sd.polygon([(0, S * y), (S, S * (y - .14)), (S, S * (y - .07)), (0, S * (y + .07))], fill=rgb(stripe))
+    st.putalpha(ImageChops.multiply(st.getchannel("A"), m))
+    im.alpha_composite(st)
+    d.ellipse((S * .15, S * .82, S * .85, S * .96), fill=rgb("#FF5C9A"))
+    d.ellipse((S * .41, S * .0, S * .59, S * .18), fill=rgb("#FFF3C4"))
+    return im
+
+
+def popper(px):
+    im, d, S = canvas(px)
+    lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(lay)
+    ld.polygon([(S * .3, S * .4), (S * .7, S * .4), (S * .54, S * .96), (S * .46, S * .96)], fill=rgb("#FF5C9A"))
+    for y in (.55, .72):
+        ld.line((S * .35, S * y, S * .65, S * y), fill=rgb(GOLD), width=int(S * .04))
+    im.alpha_composite(lay.rotate(35, resample=Image.BICUBIC, center=(S / 2, S * .6)))
+    d = ImageDraw.Draw(im)
+    random.seed(3)
+    cols = ["#F2C14E", "#6FC3FF", "#8E6BEF", "#7EE2A8", "#FF5C9A"]
+    for i in range(14):
+        a = -math.pi * (.15 + .6 * random.random())
+        r = S * (.2 + .25 * random.random())
+        x, y = S * .62 + r * math.cos(a) * 1.0, S * .38 + r * math.sin(a)
+        w = S * .03
+        d.rectangle((x - w, y - w * 1.6, x + w, y + w * 1.6), fill=rgb(cols[i % 5]))
+    return im
+
+
+def disco(px):
+    im, d, S = canvas(px)
+    c = S / 2
+    d.line((c, 0, c, S * .1), fill=rgb("#B0B6C3"), width=int(S * .02))
+    ball = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(ball)
+    n = 9
+    for gy in range(n):
+        for gx in range(n):
+            x0, y0 = S * (.08 + gx * .84 / n), S * (.1 + gy * .84 / n)
+            v = 150 + int(90 * (1 - ((gx - 2.5) ** 2 + (gy - 2.5) ** 2) / 60))
+            col = (v, v, min(255, v + 20), 255) if (gx + gy) % 3 else (255, 236, 170, 255)
+            bd.rectangle((x0 + 1, y0 + 1, x0 + S * .84 / n - 1, y0 + S * .84 / n - 1), fill=col)
+    m = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(m).ellipse((S * .08, S * .1, S * .92, S * .94), fill=255)
+    ball.putalpha(ImageChops.multiply(ball.getchannel("A"), m))
+    im.alpha_composite(ball)
+    im.alpha_composite(star(int(px * .3), "#FFFFFF", 4, .25), (int(S * .14), int(S * .14)))
+    return im
+
+
+def confetti(w, h, n, seed, alpha=255):
+    random.seed(seed)
+    im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cols = ["#F2C14E", "#6FC3FF", "#8E6BEF", "#7EE2A8", "#FF5C9A", "#FFFFFF"]
+    for _ in range(n):
+        x, y = random.uniform(0, w) * SS, random.uniform(0, h) * SS
+        col = rgb(random.choice(cols), alpha)
+        if random.random() < .5:
+            r = random.uniform(1.5, 3) * SS
+            d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+        else:
+            a = random.uniform(0, math.pi)
+            L = random.uniform(3, 6) * SS
+            d.line((x - L * math.cos(a), y - L * math.sin(a), x + L * math.cos(a), y + L * math.sin(a)), fill=col,
+                   width=int(2.2 * SS))
+    return down(im, (w, h))
 
 
 def make_newyear():
     tid = "newyear"
     for key in themes.TOOL_ICON_KEYS:
         save(ny_icon(key), tid, "icons", f"{key}.png")
-    cp = Image.new("RGBA", (96 * SS, 96 * SS), (0, 0, 0, 0))
-    cp.alpha_composite(coin(60), (0, 0))
-    cp.alpha_composite(coin(60), (36 * SS, 36 * SS))
     head = {
-        "capture": firework(96),
-        "copy": cp,
-        "save": red_envelope(96),
-        "delete": firecracker(96),
-        "options": ingot(96),
-        "help": knot(96),
-        "themes": lantern(96),
-        "pin": plum(96),
-        "ocr": coin(96),
-        "record": firework(96, ("#FF5252", "#FFD54F", "#FF8A80"), rays=12),
+        "capture": firework(96, FW_GOLD),
+        "copy": cheers(96),
+        "save": champagne(96),
+        "delete": popper(96),
+        "options": clock(96),
+        "help": party_hat(96),
+        "themes": disco(96),
+        "pin": star(96, GOLD),
+        "ocr": balloon(96, "#6FC3FF"),
+        "record": firework(96, FW_PINK, rays=12),
     }
     for k, im in head.items():
         save(down(im, (96, 96)), tid, "icons", f"{k}.png")
-    save(down(lantern(220), (220, 220)), tid, "deco", "lantern.png")
-    save(down(firework(200), (200, 200)), tid, "deco", "firework.png")
-    save(down(firework(160, ("#FF5252", "#FFD54F", "#FF8A80"), 12), (160, 160)), tid, "deco", "firework_red.png")
-    save(down(coin(110), (110, 110)), tid, "deco", "coin.png")
-    save(down(plum(120), (120, 120)), tid, "deco", "plum.png")
-    save(down(knot(180), (180, 180)), tid, "deco", "knot.png")
-    save(down(firecracker(140), (140, 140)), tid, "deco", "firecracker.png")
-    # 9-slice frame: red band with two gold lines and gold dots; dot period 24 px divides the tiled middle
+    save(down(firework(200, FW_GOLD), (200, 200)), tid, "deco", "firework.png")
+    save(down(firework(160, FW_PINK, 12), (160, 160)), tid, "deco", "firework_pink.png")
+    save(down(firework(160, FW_BLUE, 14), (160, 160)), tid, "deco", "firework_blue.png")
+    save(down(cheers(200), (200, 200)), tid, "deco", "cheers.png")
+    save(down(clock(160), (160, 160)), tid, "deco", "clock.png")
+    save(down(party_hat(130), (130, 130)), tid, "deco", "party_hat.png")
+    save(down(popper(140), (140, 140)), tid, "deco", "popper.png")
+    bl = Image.new("RGBA", (160 * SS, 200 * SS), (0, 0, 0, 0))
+    for x, y, c in ((0, 30, "#8E6BEF"), (60, 0, GOLD), (36, 60, "#EC4F8C")):
+        bl.alpha_composite(balloon(110, c), (x * SS, y * SS))
+    save(down(bl, (160, 200)), tid, "deco", "balloons.png")
+    # 9-slice frame: midnight-blue band with a gold line and gold confetti; patterns repeat every 24 px
     S, B = 240, 36
     fr = Image.new("RGBA", (S * SS, S * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(fr)
-    d.rounded_rectangle((0, 0, S * SS - 1, S * SS - 1), radius=14 * SS, fill=rgb(RED))
+    d.rounded_rectangle((0, 0, S * SS - 1, S * SS - 1), radius=14 * SS, fill=rgb(NAVY))
     d.rectangle((B * SS, B * SS, (S - B) * SS - 1, (S - B) * SS - 1), fill=(0, 0, 0, 0))
-    d.rounded_rectangle((6 * SS, 6 * SS, (S - 6) * SS, (S - 6) * SS), radius=9 * SS, outline=rgb(GOLD), width=2 * SS)
-    d.rectangle(((B - 6) * SS, (B - 6) * SS, (S - B + 6) * SS, (S - B + 6) * SS), outline=rgb(GOLD), width=3 * SS)
+    d.rounded_rectangle((5 * SS, 5 * SS, (S - 5) * SS, (S - 5) * SS), radius=10 * SS, outline=rgb(GOLD), width=2 * SS)
+    d.rectangle(((B - 5) * SS, (B - 5) * SS, (S - B + 5) * SS, (S - B + 5) * SS), outline=rgb(GOLD), width=3 * SS)
+    cols = ["#F2C14E", "#6FC3FF", "#FF5C9A"]
     for i in range(B + 12, S - B, 24):
-        for x, y in ((i, B / 2), (i, S - B / 2), (B / 2, i), (S - B / 2, i)):
+        for j, (x, y) in enumerate(((i, B / 2), (i, S - B / 2), (B / 2, i), (S - B / 2, i))):
             r = 4
-            d.polygon([(x * SS, (y - r) * SS), ((x + r) * SS, y * SS), (x * SS, (y + r) * SS), ((x - r) * SS, y * SS)],
-                      fill=rgb(GOLD))
+            d.polygon([(x * SS, (y - r) * SS), ((x + r * .6) * SS, y * SS), (x * SS, (y + r) * SS),
+                       ((x - r * .6) * SS, y * SS)], fill=rgb(GOLD))
+            for dx, col in ((-7, cols[1]), (7, cols[2])):
+                xx, yy = (x + dx, y) if j < 2 else (x, y + dx)
+                d.ellipse(((xx - 1.6) * SS, (yy - 1.6) * SS, (xx + 1.6) * SS, (yy + 1.6) * SS), fill=rgb(col))
     fr = down(fr, (S, S))
     for x, y in ((B / 2, B / 2), (S - B / 2, B / 2), (B / 2, S - B / 2), (S - B / 2, S - B / 2)):
-        fr.alpha_composite(down(coin(28), (26, 26)), (int(x - 13), int(y - 13)))
+        fr.alpha_composite(down(star(28, GOLD), (24, 24)), (int(x - 12), int(y - 12)))
     save(fr, tid, "frame.png")
-    # header: fireworks on the left, a row of lanterns on the right
+    # header: fireworks over a city skyline, confetti
     random.seed(21)
     W, H = 360, 88
     hd = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    for x, y, s in ((10, 10, 40), (70, 34, 30), (120, 6, 36), (170, 40, 24)):
-        hd.alpha_composite(down(firework(s * 2, random.choice([("#FFD54F", "#FF7043", "#FFF59D"),
-                                                               ("#FF5252", "#FFD54F", "#FF8A80")]), 12), (s, s)), (x, y))
-    rope = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
-    ImageDraw.Draw(rope).line([(x * SS, (3 + 6 * math.sin((x - 210) / 150 * math.pi)) * SS) for x in range(210, W, 2)],
-                              fill=rgb(GOLD_D), width=2 * SS)
-    hd.alpha_composite(down(rope, (W, H)))
-    for x, s in ((222, 52), (268, 64), (318, 56)):
-        y = int(3 + 6 * math.sin((x - 210) / 150 * math.pi))
-        hd.alpha_composite(down(lantern(s), (int(s * .8), s)), (x - int(s * .4), y))
+    hd.alpha_composite(confetti(W - 40, H, 40, 8))
+    for x, y, s, cols in ((150, 6, 44, FW_GOLD), (206, 30, 30, FW_PINK), (250, 2, 50, FW_BLUE), (306, 22, 40, FW_GOLD)):
+        hd.alpha_composite(down(firework(s * 2, cols, 14), (s, s)), (x, y))
+    sky = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sky)
+    x = 140
+    random.seed(4)
+    while x < W:
+        bw, bh = random.randint(12, 24), random.randint(16, 34)
+        sd.rectangle((x * SS, (H - bh) * SS, (x + bw) * SS, H * SS), fill=rgb("#2B2766", 230))
+        for wy in range(H - bh + 4, H - 3, 6):
+            for wx in range(x + 3, x + bw - 2, 5):
+                if random.random() < .45:
+                    sd.rectangle((wx * SS, wy * SS, (wx + 2) * SS, (wy + 2) * SS), fill=rgb("#FFE08A"))
+        x += bw + 1
+    hd.alpha_composite(down(sky, (W, H)))
     save(hd, tid, "header.png")
-    # canvas: lanterns and fireworks in the upper right corner
-    W, H = 460, 360
+    # canvas: fireworks, balloons and confetti in the upper right corner
+    W, H = 480, 380
     cv = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    for x, y, s, cols in ((20, 30, 150, ("#FFD54F", "#FF7043", "#FFF59D")), (150, 150, 110, ("#FF5252", "#FFD54F", "#FF8A80")),
-                          (60, 220, 90, ("#FFD54F", "#FFFFFF", "#FFB74D")), (210, 20, 80, ("#FF5252", "#FFD54F", "#FF8A80"))):
+    cv.alpha_composite(confetti(W, H, 120, 12))
+    for x, y, s, cols in ((150, 10, 170, FW_GOLD), (40, 150, 110, FW_PINK), (300, 170, 120, FW_BLUE),
+                          (20, 10, 80, FW_BLUE), (200, 190, 80, FW_GOLD)):
         cv.alpha_composite(down(firework(s, cols, 16), (s, s)), (x, y))
-    ImageDraw.Draw(cv).line((290, 0, 290, 30), fill=rgb(GOLD_D), width=2)
-    ImageDraw.Draw(cv).line((390, 0, 390, 60), fill=rgb(GOLD_D), width=2)
-    cv.alpha_composite(down(lantern(150), (120, 150)), (230, 26))
-    cv.alpha_composite(down(lantern(180), (144, 180)), (318, 56))
-    cv.putalpha(cv.getchannel("A").point(lambda v: v * 0.65))
+    cv.alpha_composite(down(bl, (160, 200)), (W - 165, 0))
+    cv.putalpha(cv.getchannel("A").point(lambda v: v * 0.75))
     save(cv, tid, "canvas.png")
 
 
