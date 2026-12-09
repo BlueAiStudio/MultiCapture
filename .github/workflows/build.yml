@@ -14,6 +14,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
+      PYTHONIOENCODING: utf-8   # prints with Chinese / French text must not fail on the cp1252 console
       # Code signing (Azure Artifact Signing). Until these are set in the repository settings,
       # the signing step is skipped and the exe stays unsigned. See docs/CODE_SIGNING.md.
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
