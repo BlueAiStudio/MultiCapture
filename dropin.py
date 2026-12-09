@@ -257,6 +257,9 @@ class OverlayStore:
             src = self.get(key)
             if src is None:
                 return None
+            # rounding the visible part to whole screen pixels can reach a fraction past the picture's edge
+            x0, y0 = max(0.0, box[0]), max(0.0, box[1])
+            box = (x0, y0, max(x0 + 0.01, min(src.width, box[2])), max(y0 + 0.01, min(src.height, box[3])))
             im = src.resize(size, Image.LANCZOS if size[0] < box[2] - box[0] else Image.BICUBIC, box=box)
             if alpha < 100:
                 a = im.getchannel("A").point(lambda v: v * alpha // 100)

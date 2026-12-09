@@ -45,6 +45,9 @@ Microsoft's certificate, so Store users never see the SmartScreen "unknown app" 
 
 ## Listing text
 
+Never put another product's name (e.g. Windows' own screenshot app, other capture tools) in the search terms or
+the description: the first submission failed certification for that (policy 10.1.3, Search Terms).
+
 ### English (en-us)
 
 **Product name:** MultiCapture
@@ -55,7 +58,7 @@ annotate them, and copies the result straight into Outlook, Word, Teams or Excel
 
 **Description:**
 
-The built-in Snipping Tool keeps one capture at a time. MultiCapture keeps all of them in a history panel,
+The screenshot tool built into Windows keeps one capture at a time. MultiCapture keeps all of them in a history panel,
 so you can compare, arrange, annotate and paste several screenshots at once, without saving files.
 
 • Nothing is overwritten: every capture goes into the history panel and survives a restart.
@@ -77,10 +80,11 @@ so you can compare, arrange, annotate and paste several screenshots at once, wit
 Free and open source (MIT). No account, no ads, no tracking. Your screenshots never leave your computer.
 
 **What's new in this version:**
-Drag pictures in from Explorer or a web browser and float them over a screenshot. Screen recording to MP4
-with microphone and system sound, no time limit. Paint-style eraser, fill and colour picker, crop / rotate /
-resize. Same-spot recapture with a before / after compare. Board report as PDF or Word. Tables, symbols,
-3D-look shapes, Undo / Redo buttons and a random theme.
+Long (scrolling) screenshots are much more reliable: they now work in browsers and most apps, follow a panel
+that scrolls inside a still window, carry on past moving banners and videos, and no longer leave thin dark lines
+at the joins (also in PDF). Select several annotations or screenshots with Ctrl / Shift and move, edit, copy or
+export them together. New Winter, Christmas and New Year themes. The window stays maximized after a capture and
+fits narrow windows and small screens. Fixes for scale calibration and floating pictures.
 
 **Product features** (one per line, max 200 characters each):
 - Keeps every screenshot in a history panel instead of overwriting the last one
@@ -93,7 +97,7 @@ resize. Same-spot recapture with a before / after compare. Board report as PDF o
 - Themes, plus optional OCR, pin on top, scrolling capture and GIF recording
 - Works offline, no account, no tracking
 
-**Search terms** (max 7): screenshot, screen capture, snipping tool, annotate, snip, OCR, GIF
+**Search terms** (max 7): screenshot, screen capture, scrolling screenshot, annotate, snip, OCR, GIF
 
 ---
 
@@ -124,7 +128,7 @@ resize. Same-spot recapture with a before / after compare. Board report as PDF o
 免费开源（MIT）。无需账号、无广告、不跟踪。你的截图不会离开你的电脑。
 
 **此版本的新增内容：**
-可以从资源管理器或浏览器拖入图片，并悬浮在截图上。录屏可保存为 MP4，同时录麦克风和系统声音，不限时长。新增像“画图”一样的橡皮擦、油漆桶、取色器，以及裁剪、旋转、调整大小。同位置重截，并可对比前后变化。拼图可导出为 PDF 或 Word 报告。新增表格、符号、立体图形、撤销 / 重做按钮和随机主题。
+滚动长截图更可靠：现在支持浏览器和大多数软件，能识别静止窗口里单独滚动的面板，遇到自动播放的横幅或视频也不会中断，拼接处不再出现细黑线（导出 PDF 也一样）。可以用 Ctrl / Shift 多选标注或截图，一起移动、修改、复制或导出。新增冬季、圣诞和新年主题。截图后窗口保持最大化，窄窗口和小屏幕也能完整显示。修复了比例校准和悬浮图片的问题。
 
 **产品功能：**
 - 每张截图都保留在历史面板里，不会覆盖上一张
@@ -137,7 +141,7 @@ resize. Same-spot recapture with a before / after compare. Board report as PDF o
 - 主题，以及可选的 OCR、置顶贴图、滚动截图和 GIF 录制
 - 离线可用，无需账号，不跟踪
 
-**搜索词：** 截图, 截屏, 截图工具, 标注, 贴图, 文字识别, GIF
+**搜索词：** 截图, 截屏, 长截图, 标注, 贴图, 文字识别, GIF
 
 ---
 
@@ -151,7 +155,7 @@ vous permet de les annoter et copie le résultat directement dans Outlook, Word,
 
 **Description :**
 
-L'Outil Capture d'écran intégré ne garde qu'une capture à la fois. MultiCapture les garde toutes dans un
+L'outil de capture intégré à Windows ne garde qu'une capture à la fois. MultiCapture les garde toutes dans un
 panneau d'historique : comparez, disposez, annotez et collez plusieurs captures à la fois, sans enregistrer de fichiers.
 
 • Rien n'est écrasé : chaque capture va dans l'historique et est conservée après un redémarrage.
@@ -173,10 +177,12 @@ panneau d'historique : comparez, disposez, annotez et collez plusieurs captures 
 Gratuit et open source (MIT). Sans compte, sans publicité, sans suivi. Vos captures ne quittent jamais votre ordinateur.
 
 **Nouveautés de cette version :**
-Glissez des images depuis l'Explorateur ou un navigateur et superposez-les sur une capture. Enregistrement
-d'écran en MP4 avec le micro et le son du système, sans limite de durée. Gomme, remplissage et pipette comme
-dans Paint, recadrer / pivoter / redimensionner. Nouvelle capture au même endroit avec comparaison avant / après.
-Rapport de la planche en PDF ou Word. Tableaux, symboles, formes en 3D, boutons Annuler / Rétablir et thème au hasard.
+Les captures défilantes (longues) sont bien plus fiables : elles fonctionnent dans les navigateurs et la plupart
+des applications, suivent un panneau qui défile dans une fenêtre fixe, continuent malgré les bandeaux animés et
+les vidéos, et ne laissent plus de fines lignes sombres aux raccords (aussi en PDF). Sélectionnez plusieurs
+annotations ou captures avec Ctrl / Maj pour les déplacer, modifier, copier ou exporter ensemble. Nouveaux thèmes
+Hiver, Noël et Nouvel An. La fenêtre reste agrandie après une capture et s'adapte aux fenêtres étroites et aux
+petits écrans. Corrections pour l'étalonnage de l'échelle et les images superposées.
 
 **Fonctionnalités du produit :**
 - Garde chaque capture dans un historique au lieu d'écraser la précédente
@@ -189,4 +195,4 @@ Rapport de la planche en PDF ou Word. Tableaux, symboles, formes en 3D, boutons 
 - Thèmes, et en option OCR, épinglage, capture défilante et enregistrement GIF
 - Fonctionne hors ligne, sans compte, sans suivi
 
-**Termes de recherche :** capture d'écran, capture, outil capture, annoter, OCR, GIF, screenshot
+**Termes de recherche :** capture d'écran, capture, capture défilante, annoter, OCR, GIF, screenshot
