@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 - **Three new holiday themes**: **Winter** (icy blue, snowflakes, a snowman and a snow-capped frame), **Christmas** (Santa, a red-nosed reindeer, every tool is a Christmas bauble, lights along the top bar, a candy-cane frame) and **New Year** (a midnight-blue and gold New Year's Eve party: every tool is a balloon, with fireworks, champagne, party hats, confetti and a clock about to strike twelve). They come with the app and also show up in **Get online themes** for 1.5.0 users. The pictures are drawn by `tools/make_holiday_themes.py`.
 - **Fix**: calibration ("Set scale from a known length") failed as soon as the reference line was drawn, and the measurements of that screenshot stopped showing. The line is now ignored until its real length has been entered.
