@@ -1,6 +1,7 @@
 """Starts the real app on Windows with every extra feature switched on and drives each feature once
 (used in CI). Run:  python tests/selftest_app.py"""
 import json
+import math
 import os
 import sys
 import tempfile
@@ -438,6 +439,14 @@ real_scale, mc.ScaleDialog = mc.ScaleDialog, FakeScale
 app.set_view("Single")
 app.select_item(app.items[0])
 it = app.sel
+if app.cell_edit or app.editing:
+    app.commit_edit()
+app.select_obj(None)
+it["objs"] = []                   # nothing left from earlier steps whose handles could catch the clicks
+it["scale"] = None
+app.st.pop("default_scale", None)
+app.render()
+pump(0.2)
 app.set_tool("calib")
 app.on_press(at(10, 20))
 app.on_drag(at(60, 20))
@@ -445,14 +454,17 @@ pump(0.1)                         # renders while the reference line has no leng
 app.on_drag(at(110, 20))
 app.on_release(at(110, 20))
 mc.ScaleDialog = real_scale
+cal = [o for o in it["objs"] if o["type"] == "calib"]
+assert len(cal) == 1 and cal[0].get("real") == 50.0, it["objs"]
+(x1, y1), (x2, y2) = cal[0]["p"]
 k, u = app.scale_of(it)
-assert u == "mm" and abs(k - 0.5) < 1e-6, (k, u)
+assert u == "mm" and abs(k - 50.0 / math.hypot(x2 - x1, y2 - y1)) < 1e-9, (k, u, cal[0]["p"])
 app.set_tool("dist")
 app.on_press(at(10, 60))
 app.on_drag(at(50, 60))
 app.on_release(at(50, 60))
 rows = app.measure_rows(it)
-assert rows[-1][0] == mc.tr("Distance") and rows[-1][2] == "mm", rows
+assert rows and rows[-1][0] == mc.tr("Distance") and rows[-1][2] == "mm", rows
 print("calibration OK", rows[-1])
 
 root.state("zoomed")              # a maximized window stays maximized after a capture
