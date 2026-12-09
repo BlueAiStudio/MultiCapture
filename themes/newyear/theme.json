@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "name": {"zh": "新年", "en": "New Year", "fr": "Nouvel An"},
+  "author": "HAO",
+  "version": "1.0",
+  "description": {
+    "zh": "午夜蓝和金色的跨年派对：工具都是气球，配烟花、香槟、派对帽、彩带和快到零点的时钟。",
+    "en": "A midnight-blue and gold New Year's Eve party: every tool is a balloon, with fireworks, champagne, party hats, confetti and a clock about to strike twelve.",
+    "fr": "Une soirée du Nouvel An bleu nuit et or : chaque outil est un ballon, avec feux d'artifice, champagne, chapeaux de fête, confettis et une horloge sur le point de sonner minuit."
+  },
+  "colors": {
+    "accent": "#B8861A",
+    "accent_dark": "#9A6F12",
+    "accent_light": "#3A3470",
+    "bg": "#15123A",
+    "panel": "#1C1947",
+    "border": "#36316E",
+    "text": "#F3EFFF",
+    "muted": "#A9A3D6",
+    "canvas": "#100D2E",
+    "button": "#29245C",
+    "button_hover": "#363072",
+    "hover": "#2A2560",
+    "icon": "#F2C14E",
+    "icon_accent": "#FF8FB1",
+    "shadow": "#07051A",
+    "notes_bg": "#18153F",
+    "field": "#29245C",
+    "tooltip_bg": "#F2C14E",
+    "tooltip_text": "#1E1B4B",
+    "success": "#7EE2A8"
+  },
+  "decorations": {"header": {"image": "header.png"}, "canvas": {"image": "canvas.png", "anchor": "ne", "margin": 0}},
+  "frame": {
+    "image": "frame.png",
+    "slice": [36, 36, 36, 36],
+    "edges": "tile",
+    "margin": 80,
+    "canvas": "#15123A",
+    "background": "#FFFFFF",
+    "padding": 6,
+    "caption": {"height": 40, "text": "{date}  ·  {time}", "color": "#1E1B4B", "size": 22},
+    "ornaments": [
+      {"image": "deco/balloons.png", "anchor": "nw", "size": 120, "offset": [14, 24]},
+      {"image": "deco/clock.png", "anchor": "n", "size": 86, "offset": [0, -4]},
+      {"image": "deco/firework.png", "anchor": "ne", "size": 120, "offset": [-10, 10]},
+      {"image": "deco/firework_pink.png", "anchor": "n", "size": 70, "offset": [-170, -10]},
+      {"image": "deco/firework_blue.png", "anchor": "n", "size": 70, "offset": [170, -10]},
+      {"image": "deco/cheers.png", "anchor": "se", "size": 140, "offset": [-16, -26]},
+      {"image": "deco/popper.png", "anchor": "sw", "size": 100, "offset": [16, -20]},
+      {"image": "deco/party_hat.png", "anchor": "s", "size": 60, "offset": [-170, -14]}
+    ]
+  }
+}

@@ -32,7 +32,7 @@ The built-in Snipping Tool keeps one capture at a time. MultiCapture keeps **all
 - **Delete menu**: delete the selected capture, the current board, or everything.
 - **Global hotkey** `Ctrl+Alt+S`. Region, full-screen and last-region modes, with an optional delay.
 - **Languages**: English, Français, 中文. A built-in user guide is under Help.
-- **Themes**: change the colours, the icon of each function and the decorations, and add a frame to copied or exported screenshots. Flowers, Night and Simple card are included; get new ones with **Get online themes** (the only time the app goes online) or [make your own](docs/THEMES.md).
+- **Themes**: change the colours, the icon of each function and the decorations, and add a frame to copied or exported screenshots. Flowers, Night, Simple card, Winter, Christmas and New Year are included; get new ones with **Get online themes** (the only time the app goes online) or [make your own](docs/THEMES.md).
 
 #### Optional extras (off by default)
 
@@ -114,7 +114,7 @@ Session data is stored in `%APPDATA%\MultiCapture\`.
 - 「保存」菜单可把拼图一键导出为报告（PDF 或 Word），包含标题、日期、每张截图的备注和测量结果，以及测量汇总表；测量表也可以直接复制粘贴到 Excel；
 - 「删除」菜单可以删除当前截图、整个宫格或全部截图；
 - 全局快捷键 `Ctrl+Alt+S`；界面支持中文、英文、法文，并内置使用说明。
-- **主题**：可以更换界面配色、每个功能的图标和装饰图，还能给复制或导出的截图加上边框。自带「鲜花」「夜晚」「简约卡片」，点「获取在线主题」下载新主题（只有这时才联网），也可以[自己制作](docs/THEMES.md)。
+- **主题**：可以更换界面配色、每个功能的图标和装饰图，还能给复制或导出的截图加上边框。自带「鲜花」「夜晚」「简约卡片」「冬天」「圣诞」「新年」，点「获取在线主题」下载新主题（只有这时才联网），也可以[自己制作](docs/THEMES.md)。
 
 可选的扩展功能（默认关闭，在「选项」→「扩展功能」中单独打开，全部离线、无需下载）：
 

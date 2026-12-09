@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "name": {"zh": "圣诞", "en": "Christmas", "fr": "Noël"},
+  "author": "HAO",
+  "version": "1.0",
+  "description": {
+    "zh": "红绿配色，圣诞老人和红鼻子麋鹿，工具都是圣诞彩球，顶上挂着彩灯；截图套上拐杖糖花边。",
+    "en": "Red and green with Santa and a red-nosed reindeer; every tool is a Christmas bauble and lights hang along the top; screenshots get a candy-cane frame.",
+    "fr": "Rouge et vert avec le père Noël et un renne au nez rouge ; chaque outil est une boule de Noël et des guirlandes pendent en haut ; les captures ont un cadre sucre d'orge."
+  },
+  "colors": {
+    "accent": "#C62828",
+    "accent_dark": "#A11F1F",
+    "accent_light": "#FBE3E1",
+    "bg": "#FBF7F0",
+    "panel": "#FFFDF8",
+    "border": "#E8DCC8",
+    "text": "#2B2420",
+    "muted": "#7D6E62",
+    "canvas": "#F1F5EE",
+    "button": "#F4EEE3",
+    "button_hover": "#EADFCC",
+    "hover": "#F7F0E4",
+    "icon": "#1E5E2A",
+    "icon_accent": "#C62828",
+    "shadow": "#D9CDB8",
+    "notes_bg": "#FFFFFF",
+    "tooltip_bg": "#1E5E2A",
+    "tooltip_text": "#FFFFFF",
+    "success": "#2E7D32"
+  },
+  "decorations": {"header": {"image": "header.png"}, "canvas": {"image": "canvas.png", "anchor": "se", "margin": 0}},
+  "frame": {
+    "image": "frame.png",
+    "slice": [36, 36, 36, 36],
+    "edges": "tile",
+    "margin": 80,
+    "canvas": "#FBF7F0",
+    "background": "#FFFFFF",
+    "padding": 6,
+    "caption": {"height": 40, "text": "{date}  ·  {time}", "color": "#1E5E2A", "size": 22},
+    "ornaments": [
+      {"image": "deco/holly.png", "anchor": "nw", "size": 110, "offset": [10, 10]},
+      {"image": "deco/bauble.png", "anchor": "ne", "size": 80, "offset": [-4, 12]},
+      {"image": "deco/santa.png", "anchor": "se", "size": 150, "offset": [-20, -30]},
+      {"image": "deco/reindeer.png", "anchor": "sw", "size": 140, "offset": [20, -36]},
+      {"image": "deco/gift.png", "anchor": "s", "size": 70, "offset": [-160, -12]},
+      {"image": "deco/tree.png", "anchor": "s", "size": 80, "offset": [140, -16]},
+      {"image": "deco/star.png", "anchor": "n", "size": 54, "offset": [0, 0]}
+    ]
+  }
+}
