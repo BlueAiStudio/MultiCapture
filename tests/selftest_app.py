@@ -465,7 +465,7 @@ app.on_drag(at(50, 60))
 app.on_release(at(50, 60))
 rows = app.measure_rows(it)
 assert rows and rows[-1][0] == mc.tr("Distance") and rows[-1][2] == "mm", rows
-print("calibration OK", rows[-1])
+print("calibration OK", ascii(rows[-1]))   # ascii: the CI console is cp1252
 
 root.state("zoomed")              # a maximized window stays maximized after a capture
 pump(0.3)
