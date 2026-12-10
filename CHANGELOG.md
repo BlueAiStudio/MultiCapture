@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.2
 
 - **Top bar keeps its button names**: when the window is too narrow for the whole top bar, only as many buttons as needed lose their names, starting from the right end (Help, Themes, Options …); the others keep them. 1.5.1 turned every button into a bare icon as soon as the bar did not fit, which happened often in French or with a decorated theme.
 
