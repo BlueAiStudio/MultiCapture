@@ -2575,7 +2575,7 @@ class App:
         # ---------------------------------------------------------- header
         head = tk.Frame(self.root, bg=PANEL, highlightthickness=0)
         head.pack(fill="x")
-        self.head, self._head_compact, self._head_full_w, self._head_seps = head, False, 0, []
+        self.head, self._head_compact, self._head_level, self._head_seps = head, False, 0, []
         tk.Frame(self.root, bg=BORDER, height=1).pack(fill="x")
         try:
             logo = Image.open(os.path.join(RES_DIR, "multicapture.png")).convert("RGBA")
@@ -2794,39 +2794,54 @@ class App:
         self._layout_tools(1 if need <= height else 2)
 
     def _head_labels(self):
-        """Header widgets whose text can be shortened when the window is too narrow."""
-        ws = [w for w in self.head.winfo_children() + self.extra_bar.winfo_children() if isinstance(w, FlatButton)]
-        return ws + [self._head_title, self._head_view]
+        """Header widgets whose text can be shortened when the window is too narrow, in the order
+        they are shortened: the title and "View" first, then the buttons from the right end
+        (Help, Themes, Options ...), the New capture button last."""
+        btns = []
+        for w in self.head.pack_slaves():
+            if w is self.extra_bar:
+                btns += [x for x in w.pack_slaves() if isinstance(x, FlatButton)]
+            elif isinstance(w, FlatButton):
+                btns.append(w)
+        order = [self._head_title, self._head_view] + btns[:0:-1] + btns[:1]
+        return order
 
     def _set_head_compact(self, on):
-        """Compact header: buttons show only their icon (the tooltip still names them)."""
-        self._head_compact = on
-        for w in self._head_labels():
+        """Compact header. on = False: full labels; True: every button shows only its icon (the tooltip
+        still names it); a number n: tighter spacing, and only the first n of _head_labels() shortened,
+        so the other buttons keep their names."""
+        labels = self._head_labels()
+        n = 0 if on is False else len(labels) if on is True else max(0, int(on) - 1)
+        tight = on is not False and on != 0
+        self._head_compact = tight
+        self._head_level = 0 if not tight else (len(labels) + 1 if on is True else int(on))
+        for i, w in enumerate(labels):
             if not hasattr(w, "_full_text"):
                 w._full_text = w.cget("text")
             full = w._full_text
-            if not on:
+            if i >= n:
                 short = full
             elif w is self._head_title or w is self._head_view or w.cget("image"):
                 short = ""
             else:
                 short = full.split()[0] if full.split() else full     # "💾  Save ▾" -> "💾"
-            w.configure(text=short)
+            if w.cget("text") != short:
+                w.configure(text=short)
             if isinstance(w, FlatButton):
                 if not hasattr(w, "_full_padx"):
                     w._full_padx = int(str(w.cget("padx")))
-                w.configure(padx=min(w._full_padx, 5) if on else w._full_padx)
+                w.configure(padx=min(w._full_padx, 5) if i < n else w._full_padx)
         for w in self.view_btns.values():
             if not hasattr(w, "_full_padx"):
                 w._full_padx = int(str(w.cget("padx")))
-            w.configure(padx=5 if on else w._full_padx)
+            w.configure(padx=5 if tight else w._full_padx)
         for sep in self._head_seps:
-            sep.pack_configure(padx=5 if on else 12)
-        self.mode_cb.configure(width=9 if on else 12)
-        self._delay_cb.configure(width=6 if on else 9)
+            sep.pack_configure(padx=5 if tight else 12)
+        self.mode_cb.configure(width=9 if tight else 12)
+        self._delay_cb.configure(width=6 if tight else 9)
         deco = getattr(self, "_head_deco_lbl", None)
         if deco is not None:
-            if on:
+            if tight:
                 deco.pack_forget()
             elif not deco.winfo_ismapped():
                 deco.pack(side="right", padx=(0, 4))
@@ -2835,30 +2850,30 @@ class App:
         """After header buttons were added or removed: measure the full header again."""
         if getattr(self, "head", None) is None:
             return
+        self._head_avail = None
         self._set_head_compact(False)
         self.root.after_idle(self._fit_header)
 
     def _fit_header(self):
-        """Switches the header to icons only when the full one does not fit the window, and back."""
+        """Shortens as few header buttons as needed (from the right end) so the header fits the window,
+        and gives them their names back when the window is wide enough again."""
         head = getattr(self, "head", None)
         if head is None or getattr(self, "_fitting", False):
             return
+        avail = head.winfo_width()
+        if avail <= 1 or avail == getattr(self, "_head_avail", None):
+            return
         self._fitting = True
         try:
-            avail = head.winfo_width()
-            if avail <= 1:
-                return
-            if not self._head_compact:
-                need = head.winfo_reqwidth()
-                if need > avail:
-                    self._head_full_w = need
-                    self._set_head_compact(True)
-            elif avail >= self._head_full_w:
-                self._set_head_compact(False)
+            self._head_avail = avail
+            top = len(self._head_labels()) + 1
+            level = 0
+            while True:
+                self._set_head_compact(level if level else False)
                 head.update_idletasks()
-                if head.winfo_reqwidth() > head.winfo_width():     # still too wide after all
-                    self._head_full_w = head.winfo_reqwidth()
-                    self._set_head_compact(True)
+                if head.winfo_reqwidth() <= avail or level >= top:
+                    break
+                level += 1
         finally:
             self._fitting = False
 

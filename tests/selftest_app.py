@@ -504,7 +504,11 @@ pump(0.5)
 app._fit_header()
 pump(0.3)
 assert app.head.winfo_reqwidth() <= app.head.winfo_width() + 2, (app.head.winfo_reqwidth(), app.head.winfo_width())
-print("header fits a narrow window OK", "compact" if app._head_compact else "full")
+labels = app._head_labels()
+kept = [w for w in labels if w.cget("text") == full[w]]
+if app._head_compact and app._head_level <= len(labels):
+    assert labels[-1] in kept, "the New capture button lost its name before the others"
+print("header fits a narrow window OK", "level", app._head_level, "of", len(labels) + 1, "-", len(kept), "names kept")
 
 # the window has our own big and small icons (taskbar button), also when run from source
 import ctypes  # noqa: E402
