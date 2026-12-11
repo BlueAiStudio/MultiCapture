@@ -265,7 +265,7 @@ TR = {
     "Remove all annotations": ("Supprimer toutes les annotations", "删除全部标注"),
     "Clear": ("Effacer", "清除"),
     "Remove all annotations from this screenshot?": ("Supprimer toutes les annotations de cette capture ?", "删除这张截图上的全部标注？"),
-    "Save current view as…": ("Enregistrer la vue actuelle sous…", "当前视图另存为…"),
+    "Save current view as…": ("Enregistrer sous…", "另存为…"),
     "Save selected screenshot as…": ("Enregistrer la capture sélectionnée sous…", "选中截图另存为…"),
     "Save all screenshots as PNG files…": ("Enregistrer toutes les captures en PNG…", "全部截图保存为 PNG 文件…"),
     "Export all screenshots to one PDF…": ("Exporter toutes les captures dans un PDF…", "全部截图导出为一个 PDF…"),
@@ -492,7 +492,9 @@ TR = {
         "Ctrl+Maj+R    recapturer la même zone  ·  Ctrl+Alt+R  depuis n'importe où\n"
         "Ctrl+Maj+C    comparer deux captures\n"
         "Ctrl+C         copier la vue actuelle\n"
-        "Ctrl+S         enregistrer la vue   ·   Ctrl+Maj+S  tout enregistrer\n"
+        "Ctrl+S         enregistrer   ·   Ctrl+Maj+S  enregistrer sous\n"
+        "Ctrl+O         ouvrir des images   ·   Ctrl+V  coller une image\n"
+        "Ctrl+P         imprimer\n"
         "Ctrl+Z / Y    annuler / rétablir\n"
         "Ctrl+D         dupliquer l'annotation\n"
         "Ctrl+A         tout sélectionner (sur la planche : toutes les captures)\n"
@@ -515,7 +517,9 @@ TR = {
         "Ctrl+Shift+R  同位置重新截图  ·  Ctrl+Alt+R  任意位置\n"
         "Ctrl+Shift+C  对比两张截图\n"
         "Ctrl+C         复制当前视图\n"
-        "Ctrl+S         保存当前视图   ·   Ctrl+Shift+S  全部保存\n"
+        "Ctrl+S         保存   ·   Ctrl+Shift+S  另存为\n"
+        "Ctrl+O         打开图片   ·   Ctrl+V  粘贴图片\n"
+        "Ctrl+P         打印\n"
         "Ctrl+Z / Y    撤销 / 重做\n"
         "Ctrl+D         复制标注\n"
         "Ctrl+A         全选标注（拼图视图下：全选截图）\n"
@@ -655,9 +659,9 @@ TR = {
     "Pin": ("Épingler", "贴图"),
     "Text": ("Texte", "识字"),
     "Record": ("Filmer", "录屏"),
-    "Pin the screenshot above all windows  (Ctrl+P)\nDrag to move · wheel to zoom · Ctrl+wheel opacity · double-click or Esc to close":
-        ("Épingler la capture au-dessus de toutes les fenêtres  (Ctrl+P)\nGlisser = déplacer · molette = zoom · Ctrl+molette = opacité · double-clic ou Échap = fermer",
-         "把截图钉在所有窗口最上层  (Ctrl+P)\n拖动移动 · 滚轮缩放 · Ctrl+滚轮调透明度 · 双击或 Esc 关闭"),
+    "Pin the screenshot above all windows  (Ctrl+Shift+P)\nDrag to move · wheel to zoom · Ctrl+wheel opacity · double-click or Esc to close":
+        ("Épingler la capture au-dessus de toutes les fenêtres  (Ctrl+Maj+P)\nGlisser = déplacer · molette = zoom · Ctrl+molette = opacité · double-clic ou Échap = fermer",
+         "把截图钉在所有窗口最上层  (Ctrl+Shift+P)\n拖动移动 · 滚轮缩放 · Ctrl+滚轮调透明度 · 双击或 Esc 关闭"),
     "Extract the text of the screenshot  (Ctrl+T)\nWindows OCR, works offline":
         ("Extraire le texte de la capture  (Ctrl+T)\nOCR de Windows, hors ligne", "识别截图中的文字  (Ctrl+T)\n使用 Windows 自带 OCR，离线可用"),
     "Record part of the screen as a GIF or MP4 video  (Ctrl+R)\nEsc or Stop to finish":
@@ -722,7 +726,7 @@ TR = {
     "  ·  stopped at the length limit": ("  ·  arrêté à la durée maximale", "  ·  已达到最长时长，自动停止"),
     "Recording frame rate": ("Images par seconde (vidéo)", "录屏帧率"),
     "{n} frames / s": ("{n} images / s", "{n} 帧/秒"),
-    "Ctrl+P         pin screenshot to the screen": ("Ctrl+P         épingler la capture à l'écran", "Ctrl+P         贴图置顶"),
+    "Ctrl+Shift+P  pin screenshot to the screen": ("Ctrl+Maj+P    épingler la capture à l'écran", "Ctrl+Shift+P  贴图置顶"),
     "Ctrl+T         extract text (OCR)": ("Ctrl+T         extraire le texte (OCR)", "Ctrl+T         识别文字 (OCR)"),
     # ---------------------------------------------------------------- board report
     "Export board as a report (PDF / Word)…": ("Exporter la planche en rapport (PDF / Word)…", "拼图导出为报告 (PDF / Word)…"),
@@ -750,6 +754,31 @@ TR = {
     "✓ Copied": ("✓ Copié", "✓ 已复制"),
     "Ctrl+R         record screen (GIF / MP4)  ·  Esc stop": ("Ctrl+R         filmer l'écran (GIF / MP4)  ·  Échap = arrêter",
                                                               "Ctrl+R         录屏 (GIF / MP4)  ·  Esc 停止"),
+    # ---------------------------------------------------------------- File menu: open, save, print
+    "File": ("Fichier", "文件"),
+    "Open, save, print and export": ("Ouvrir, enregistrer, imprimer et exporter", "打开、保存、打印和导出"),
+    "Open pictures…": ("Ouvrir des images…", "打开图片…"),
+    "Open pictures": ("Ouvrir des images", "打开图片"),
+    "Paste picture": ("Coller une image", "粘贴图片"),
+    "Pictures": ("Images", "图片"),
+    "All files": ("Tous les fichiers", "所有文件"),
+    "Opening pictures…": ("Ouverture des images…", "正在打开图片…"),
+    "Opened {p}": ("Ouvert : {p}", "已打开：{p}"),
+    "No picture on the clipboard": ("Aucune image dans le presse-papiers", "剪贴板里没有图片"),
+    "Print…": ("Imprimer…", "打印…"),
+    "Print all screenshots (one per page)…": ("Imprimer toutes les captures (une par page)…", "打印全部截图（每页一张）…"),
+    "Print (one per page)…": ("Imprimer (une par page)…", "打印（每页一张）…"),
+    "Print": ("Imprimer", "打印"),
+    "Printing is only available on Windows.": ("L'impression n'est disponible que sous Windows.", "只有在 Windows 上才能打印。"),
+    "Print failed": ("Échec de l'impression", "打印失败"),
+    "{n} page(s) sent to the printer": ("{n} page(s) envoyée(s) à l'imprimante", "已发送 {n} 页到打印机"),
+    "✓ Printed": ("✓ Imprimé", "✓ 已打印"),
+    "View: one screenshot or a board of 2×2, 3×3, 4×4 or all  (keys 1 – 5)":
+        ("Vue : une capture ou une planche 2×2, 3×3, 4×4 ou toutes  (touches 1 – 5)",
+         "视图：单张截图，或 2×2、3×3、4×4、全部截图的拼图  (数字键 1 – 5)"),
+    "One screenshot": ("Une capture", "单张截图"),
+    "All screenshots": ("Toutes les captures", "全部截图"),
+    "Board {g} (last {n} screenshots)": ("Planche {g} ({n} dernières captures)", "拼图 {g}（最近 {n} 张截图）"),
 }
 
 SHORTCUTS_EN = (
@@ -758,7 +787,9 @@ SHORTCUTS_EN = (
     "Ctrl+Shift+R  capture the same spot again  ·  Ctrl+Alt+R  from anywhere\n"
     "Ctrl+Shift+C  compare two screenshots\n"
     "Ctrl+C         copy current view\n"
-    "Ctrl+S         save current view    ·   Ctrl+Shift+S  save all\n"
+    "Ctrl+S         save    ·   Ctrl+Shift+S  save as\n"
+    "Ctrl+O         open pictures   ·   Ctrl+V  paste a picture\n"
+    "Ctrl+P         print\n"
     "Ctrl+Z / Y    undo / redo\n"
     "Ctrl+D         duplicate annotation\n"
     "Ctrl+A         select all annotations (on the board: all screenshots)\n"
@@ -796,7 +827,7 @@ MultiCapture keeps every screenshot you take. Arrange several of them on one boa
 > Every capture is added to the HISTORY on the left. Nothing is ever overwritten.
 
 # 2. Single view and board views
-- View buttons at the top (or keys 1–5): Single, 2×2, 3×3, 4×4, All.
+- The View ▾ menu at the top (or keys 1–5): Single, 2×2, 3×3, 4×4, All.
 - A board shows the most recent screenshots of the board order in one frame.
 - Drag a cell onto another cell to swap their positions.
 - Double-click a cell to open that screenshot in Single view for editing.
@@ -809,7 +840,7 @@ MultiCapture keeps every screenshot you take. Arrange several of them on one boa
 # 3. Automatic copy – paste anywhere
 - Right after a capture, and after every change, the CURRENT VIEW is copied to the clipboard: one image in Single view, the whole grid in 2×2 / 3×3 / …
 - Just press Ctrl+V in Outlook, Teams, Word, Excel, PowerPoint …
-- Copy (Ctrl+C) copies it again manually. Turn auto-copy off in Options.
+- File ▾ → Copy current view (Ctrl+C) copies it again manually. Turn auto-copy off in Options.
 
 # 4. Annotations (tool bar on the left of the image)
 - Pen, Highlighter, Line, Arrow, Rectangle, Ellipse – hold Shift for 45° lines, squares and circles.
@@ -841,8 +872,11 @@ MultiCapture keeps every screenshot you take. Arrange several of them on one boa
 - The NOTES box on the right belongs to the selected screenshot – write remarks, part numbers, actions …
 - With "Include notes when copying / exporting" ticked, the notes are printed under the image when copying, saving or exporting to PDF.
 
-# 8. Save and export
-- Save ▾ → current view, selected screenshot (PNG, JPG, BMP or PDF), all screenshots as PNG files, all screenshots or the board as a multi-page PDF.
+# 8. Open, save, print and export
+- File ▾ → Open pictures… (Ctrl+O) opens picture files (PNG, JPG, BMP, GIF, TIFF, WebP) as screenshots; several files at once can go on the board. Paste picture (Ctrl+V) adds a picture copied in another program.
+- Save (Ctrl+S) saves the current view; the first time it asks for a file, after that it saves to the same file again without asking. Save current view as… (Ctrl+Shift+S) always asks (PNG, JPG, BMP, TIFF, WebP or PDF).
+- Print… (Ctrl+P) prints the current view on one page with the Windows print dialog (printer, copies, paper, orientation). Print all screenshots prints one per page. A right-click on a history card also has Print….
+- File ▾ also has: all screenshots as PNG files, all screenshots or the board as a multi-page PDF, the board report, the user guide and About.
 - Options → Auto-save PNG files to a folder of your choice.
 - When you close the app while some screenshots were never saved to a file, a dialog asks what to save (current view, only the unsaved screenshots, all screenshots, or everything in one PDF), the format (PNG, JPG, BMP, TIFF, WEBP, PDF), the folder (Browse…) and the file name. "Close without saving" still keeps the history; "Cancel" keeps the app open. Untick "Ask every time…" (or Options → Ask to save when closing) to stop the question.
 - The history (images, annotations, notes) is kept between launches. Options → Clear history removes it.
@@ -856,7 +890,7 @@ MultiCapture keeps every screenshot you take. Arrange several of them on one boa
 
 # 11. Extra features (optional, off by default)
 Options → Extra features switches each of these on or off. While a feature is off it adds nothing to the window.
-- Pin to screen: the 📌 Pin button (or Ctrl+P, or right-click a history card) floats the screenshot above all windows. Drag to move, wheel to zoom, Ctrl+wheel to change opacity, double-click or Esc to close, right-click for Copy / Save / Close all.
+- Pin to screen: the 📌 Pin button (or Ctrl+Shift+P, or right-click a history card) floats the screenshot above all windows. Drag to move, wheel to zoom, Ctrl+wheel to change opacity, double-click or Esc to close, right-click for Copy / Save / Close all.
 - Text recognition (OCR): the 🔤 Text button (or Ctrl+T) reads the text of the screenshot with the OCR engine built into Windows 10/11. It works offline. The text is copied to the clipboard and can be edited in the window. Pick the language in the window; Windows only offers the languages installed with "Optical character recognition" (Settings → Time & language → Language & region).
 - Scrolling capture: adds "Scrolling" to the capture mode list. Drag a rectangle over the part of the window that scrolls. It then scrolls down by itself and joins the frames into one long image. Click Pause to scroll by hand instead (slowly), and Done or Esc to finish. It stops by itself at the end of the page. If the window does not react to automatic scrolling, it switches to scrolling by hand. If only one panel of the rectangle scrolls (e.g. the form in a dialog), the long image keeps just that panel.
 - Screen recording (GIF / MP4): the ⏺ Record button (or Ctrl+R) records a rectangle (or the full screen in Full screen mode). Esc or Stop ends it, then you choose where to save. Options → Extra features → Recording format: MP4 video (default: small files, no length limit, can record the microphone and/or the system sound - switch them on in the same menu) or animated GIF (no sound, up to 60 s). MP4 and sound are included in the .exe; when running from source, install them with pip install imageio-ffmpeg pyaudiowpatch. The frame rate (5, 10 or 15 per second) is in Options → Extra features.
@@ -896,7 +930,7 @@ MultiCapture conserve toutes vos captures d'écran. Disposez-en plusieurs sur un
 > Chaque capture est ajoutée à l'HISTORIQUE à gauche. Rien n'est jamais écrasé.
 
 # 2. Vue unique et planches
-- Boutons Vue en haut (ou touches 1–5) : Unique, 2×2, 3×3, 4×4, Tout.
+- Le menu Vue ▾ en haut (ou touches 1–5) : Unique, 2×2, 3×3, 4×4, Tout.
 - Une planche affiche les captures les plus récentes dans un seul cadre.
 - Faites glisser une case sur une autre pour échanger leurs positions.
 - Double-cliquez sur une case pour ouvrir la capture en vue Unique et la modifier.
@@ -909,7 +943,7 @@ MultiCapture conserve toutes vos captures d'écran. Disposez-en plusieurs sur un
 # 3. Copie automatique – collez partout
 - Juste après une capture, et après chaque modification, la VUE ACTUELLE est copiée dans le presse-papiers : une image en vue Unique, la grille complète en 2×2 / 3×3 / …
 - Il suffit de faire Ctrl+V dans Outlook, Teams, Word, Excel, PowerPoint …
-- Copier (Ctrl+C) recopie manuellement. Désactivez la copie automatique dans Options.
+- Fichier ▾ → Copier la vue actuelle (Ctrl+C) recopie manuellement. Désactivez la copie automatique dans Options.
 
 # 4. Annotations (barre d'outils à gauche de l'image)
 - Stylo, Surligneur, Ligne, Flèche, Rectangle, Ellipse – Maj pour des lignes à 45°, des carrés et des cercles.
@@ -941,8 +975,11 @@ MultiCapture conserve toutes vos captures d'écran. Disposez-en plusieurs sur un
 - La zone NOTES à droite appartient à la capture sélectionnée – remarques, références, actions …
 - Si « Inclure les notes (copie / export) » est coché, les notes sont imprimées sous l'image lors de la copie, de l'enregistrement ou de l'export PDF.
 
-# 8. Enregistrer et exporter
-- Enregistrer ▾ → vue actuelle, capture sélectionnée (PNG, JPG, BMP ou PDF), toutes les captures en PNG, toutes les captures ou la planche en PDF multipage.
+# 8. Ouvrir, enregistrer, imprimer et exporter
+- Fichier ▾ → Ouvrir des images… (Ctrl+O) ouvre des fichiers image (PNG, JPG, BMP, GIF, TIFF, WebP) comme captures ; plusieurs fichiers peuvent aller sur la planche. Coller une image (Ctrl+V) ajoute une image copiée dans un autre programme.
+- Enregistrer (Ctrl+S) enregistre la vue actuelle ; la première fois il demande un fichier, ensuite il réenregistre dans le même fichier sans demander. Enregistrer la vue actuelle sous… (Ctrl+Maj+S) demande toujours (PNG, JPG, BMP, TIFF, WebP ou PDF).
+- Imprimer… (Ctrl+P) imprime la vue actuelle sur une page avec la fenêtre d'impression de Windows (imprimante, copies, papier, orientation). Imprimer toutes les captures en imprime une par page. Le clic droit sur une carte de l'historique propose aussi Imprimer….
+- Fichier ▾ contient aussi : toutes les captures en PNG, toutes les captures ou la planche en PDF multipage, le rapport de planche, le guide et À propos.
 - Options → Enregistrer automatiquement en PNG dans le dossier de votre choix.
 - À la fermeture, si des captures n'ont jamais été enregistrées dans un fichier, une fenêtre demande quoi enregistrer (vue actuelle, seulement les captures non enregistrées, toutes les captures, ou tout dans un PDF), le format (PNG, JPG, BMP, TIFF, WEBP, PDF), le dossier (Parcourir…) et le nom du fichier. « Fermer sans enregistrer » conserve quand même l'historique ; « Annuler » garde l'application ouverte. Décochez « Demander à chaque fermeture » (ou Options) pour ne plus être sollicité.
 - L'historique (images, annotations, notes) est conservé entre les lancements. Options → Effacer l'historique pour le supprimer.
@@ -956,7 +993,7 @@ MultiCapture conserve toutes vos captures d'écran. Disposez-en plusieurs sur un
 
 # 11. Fonctions supplémentaires (facultatives, désactivées par défaut)
 Options → Fonctions supplémentaires active ou désactive chacune d'elles. Une fonction désactivée n'ajoute rien à la fenêtre.
-- Épingler à l'écran : le bouton 📌 Épingler (ou Ctrl+P, ou clic droit sur une carte de l'historique) fait flotter la capture au-dessus de toutes les fenêtres. Glisser = déplacer, molette = zoom, Ctrl+molette = opacité, double-clic ou Échap = fermer, clic droit = Copier / Enregistrer / Tout fermer.
+- Épingler à l'écran : le bouton 📌 Épingler (ou Ctrl+Maj+P, ou clic droit sur une carte de l'historique) fait flotter la capture au-dessus de toutes les fenêtres. Glisser = déplacer, molette = zoom, Ctrl+molette = opacité, double-clic ou Échap = fermer, clic droit = Copier / Enregistrer / Tout fermer.
 - Reconnaissance de texte (OCR) : le bouton 🔤 Texte (ou Ctrl+T) lit le texte de la capture avec le moteur OCR intégré à Windows 10/11, hors ligne. Le texte est copié dans le presse-papiers et reste modifiable dans la fenêtre. Choisissez la langue dans la fenêtre ; Windows ne propose que les langues installées avec « Reconnaissance optique de caractères » (Paramètres → Heure et langue → Langue et région).
 - Capture défilante : ajoute « Défilante » aux modes de capture. Tracez un rectangle sur la partie de la fenêtre qui défile. La page défile ensuite toute seule et les images sont assemblées en une longue capture. Cliquez Pause pour faire défiler à la main (lentement), puis Terminé ou Échap. Elle s'arrête seule en bas de la page. Si la fenêtre ne réagit pas au défilement automatique, elle passe au défilement à la main. Si une seule partie du rectangle défile (par ex. le formulaire d'une fenêtre), la longue capture ne garde que cette partie.
 - Enregistrement d'écran (GIF / MP4) : le bouton ⏺ Filmer (ou Ctrl+R) enregistre un rectangle (ou tout l'écran en mode Plein écran). Échap ou Arrêter pour terminer, puis choisissez où l'enregistrer. Options → Fonctions supplémentaires → Format d'enregistrement : vidéo MP4 (par défaut : fichiers légers, sans limite de durée, avec le micro et/ou le son du système - à activer dans le même menu) ou GIF animé (sans son, 60 s max.). Le MP4 et le son sont inclus dans le .exe ; depuis le code source, installez-les avec pip install imageio-ffmpeg pyaudiowpatch. La cadence (5, 10 ou 15 images/s) se règle dans Options → Fonctions supplémentaires.
@@ -996,7 +1033,7 @@ MultiCapture 会保留你截的每一张图。可以把多张截图放在同一�
 > 每次截图都会添加到左侧的「历史记录」中，永远不会覆盖之前的截图。
 
 # 2. 单张视图和拼图视图
-- 顶部的视图按钮（或数字键 1–5）：单张、2×2、3×3、4×4、全部。
+- 顶部的「视图 ▾」菜单（或数字键 1–5）：单张、2×2、3×3、4×4、全部。
 - 拼图会把最近的几张截图放在同一个框里显示。
 - 把一个格子拖到另一个格子上，即可交换两张截图的位置。
 - 双击格子，可切换到单张视图进行编辑。
@@ -1009,7 +1046,7 @@ MultiCapture 会保留你截的每一张图。可以把多张截图放在同一�
 # 3. 自动复制 —— 随处粘贴
 - 截图后以及每次修改后，「当前视图」都会自动复制到剪贴板：单张视图复制单张图片，2×2 / 3×3 … 视图复制整个拼图。
 - 在 Outlook、Teams、Word、Excel、PowerPoint 中直接按 Ctrl+V 即可。
-- 「复制」按钮（Ctrl+C）可手动再复制一次。可在「选项」中关闭自动复制。
+- 「文件 ▾」→「复制当前视图」（Ctrl+C）可手动再复制一次。可在「选项」中关闭自动复制。
 
 # 4. 标注（图片左侧的工具栏）
 - 画笔、荧光笔、直线、箭头、矩形、椭圆 —— 按住 Shift 可画 45° 线、正方形和圆。
@@ -1041,8 +1078,11 @@ MultiCapture 会保留你截的每一张图。可以把多张截图放在同一�
 - 右侧的「备注」框属于当前选中的截图，可以写说明、零件号、待办事项等。
 - 勾选「复制 / 导出时包含备注」后，复制、保存或导出 PDF 时，备注会附在图片下方。
 
-# 8. 保存和导出
-- 「保存 ▾」→ 当前视图、选中截图（PNG、JPG、BMP 或 PDF），全部截图保存为 PNG，全部截图或拼图导出为多页 PDF。
+# 8. 打开、保存、打印和导出
+- 「文件 ▾」→「打开图片…」（Ctrl+O）把图片文件（PNG、JPG、BMP、GIF、TIFF、WebP）作为截图打开；一次选多个文件可以放进拼图。「粘贴图片」（Ctrl+V）把在其他软件里复制的图片加进来。
+- 「保存」（Ctrl+S）保存当前视图：第一次会让你选文件，之后直接保存到同一个文件，不再询问。「当前视图另存为…」（Ctrl+Shift+S）每次都会询问（PNG、JPG、BMP、TIFF、WebP 或 PDF）。
+- 「打印…」（Ctrl+P）用 Windows 打印对话框把当前视图打印在一页上（可选打印机、份数、纸张、方向）。「打印全部截图」每页打印一张。在历史记录卡片上右键也可以「打印…」。
+- 「文件 ▾」里还有：全部截图保存为 PNG，全部截图或拼图导出为多页 PDF，拼图报告，使用说明和关于。
 - 「选项」→「自动保存 PNG 到文件夹」，可自选文件夹。
 - 关闭软件时，如果有截图还没保存成文件，会弹出对话框让你选择：保存内容（当前视图 / 仅未保存的截图 / 全部截图 / 全部合并为一个 PDF）、格式（PNG、JPG、BMP、TIFF、WEBP、PDF）、保存路径（可点「浏览…」）和文件名。「不保存直接关闭」仍会保留历史记录；「取消」则不关闭软件。取消勾选「每次关闭软件时都询问」（或在「选项」中关闭）即可不再询问。
 - 历史记录（图片、标注、备注）在关闭软件后会保留。「选项」→「清空历史记录」可删除。
@@ -1056,7 +1096,7 @@ MultiCapture 会保留你截的每一张图。可以把多张截图放在同一�
 
 # 11. 扩展功能（可选，默认关闭）
 在「选项」→「扩展功能」里可以单独打开或关闭下面每一项。关闭时，界面上不会多出任何按钮。
-- 贴图置顶：点「📌 贴图」（或 Ctrl+P，或在历史记录卡片上右键），截图会钉在所有窗口的最上层。拖动移动，滚轮缩放，Ctrl+滚轮调透明度，双击或 Esc 关闭，右键可复制 / 保存 / 关闭所有贴图。
+- 贴图置顶：点「📌 贴图」（或 Ctrl+Shift+P，或在历史记录卡片上右键），截图会钉在所有窗口的最上层。拖动移动，滚轮缩放，Ctrl+滚轮调透明度，双击或 Esc 关闭，右键可复制 / 保存 / 关闭所有贴图。
 - 文字识别 (OCR)：点「🔤 识字」（或 Ctrl+T），用 Windows 10/11 自带的 OCR 引擎识别截图里的文字，完全离线。识别结果会自动复制到剪贴板，也可以在窗口里修改。可在窗口里选择语言；Windows 只提供已安装「光学字符识别」的语言（设置 → 时间和语言 → 语言和区域）。
 - 长截图 / 滚动截图：截图模式里会多出「长截图」。在需要滚动的窗口区域拖出一个矩形，软件会自动向下滚动，并把每一屏拼接成一张长图。点「暂停」可改为自己慢慢滚动，点「完成」或按 Esc 结束。滚到页面底部时会自动结束。如果这个窗口不接受自动滚动，会自动改为手动滚动。如果框里只有一部分在滚动（比如弹窗里的表单），长图只保留滚动的那一栏。
 - 录屏 (GIF / MP4)：点「⏺ 录屏」（或 Ctrl+R），录制一个矩形区域（「全屏」模式下录制整个屏幕）。按 Esc 或「停止」结束，然后选择保存位置。「选项」→「扩展功能」→「录屏格式」：MP4 视频（默认：文件小，不限时长，可以同时录麦克风和/或系统声音，在同一个菜单里打开）或 GIF 动图（没有声音，最长 60 秒）。.exe 已自带 MP4 和录音功能；从源码运行时请用 pip install imageio-ffmpeg pyaudiowpatch 安装。帧率（每秒 5、10 或 15 帧）在「选项」→「扩展功能」里设置。

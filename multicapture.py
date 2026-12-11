@@ -44,6 +44,7 @@ import compare
 import dropin
 import extras
 import paint
+import printing
 import report
 import solid3d
 import themes
@@ -2613,18 +2614,10 @@ class App:
 
         self._head_seps.append(tk.Frame(head, bg=BORDER, width=1))
         self._head_seps[-1].pack(side="left", fill="y", padx=12, pady=10)
-        self._head_view = tk.Label(head, text=tr("View"), bg=PANEL, fg=MUTED, font=UI)
-        self._head_view.pack(side="left", padx=(0, 6))
-        seg = tk.Frame(head, bg=BORDER, padx=1, pady=1)
-        seg.pack(side="left")
         self.view_btns = {}
-        for i, (name, n) in enumerate(VIEW_MODES):
-            tip = (tr("Show one screenshot  (key {k})", k=i + 1) if n == 1 else
-                   tr("Show all screenshots  (key {k})", k=i + 1) if n == 0 else
-                   tr("Show the last {n} screenshots  (key {k})", n=n, k=i + 1))
-            b = FlatButton(seg, tr(name), lambda nm=name: self.set_view(nm), bg=PANEL, padx=11, pady=4, tip=tip)
-            b.pack(side="left", padx=(0, 1))
-            self.view_btns[name] = b
+        self._head_view = FlatButton(head, command=self._view_menu, **self._hbtn("view", "▦", self._view_label()),
+                                     tip=tr("View: one screenshot or a board of 2×2, 3×3, 4×4 or all  (keys 1 – 5)"))
+        self._head_view.pack(side="left")
 
         self._head_seps.append(tk.Frame(head, bg=BORDER, width=1))
         self._head_seps[-1].pack(side="left", fill="y", padx=12, pady=10)
@@ -2637,10 +2630,8 @@ class App:
         self._update_undo_btns()
         self._head_seps.append(tk.Frame(head, bg=BORDER, width=1))
         self._head_seps[-1].pack(side="left", fill="y", padx=12, pady=10)
-        FlatButton(head, command=self.copy_view, **self._hbtn("copy", "⧉", tr("Copy")),
-                   tip=tr("Copy the current view to the clipboard  (Ctrl+C)")).pack(side="left")
-        self.save_btn = FlatButton(head, command=self._save_menu, **self._hbtn("save", "💾", tr("Save") + " ▾"),
-                                   tip=tr("Save / export"))
+        self.save_btn = FlatButton(head, command=self._file_menu, **self._hbtn("save", "💾", tr("File") + " ▾"),
+                                   tip=tr("Open, save, print and export"))
         self.save_btn.pack(side="left")
         self.del_btn = FlatButton(head, command=self._delete_menu, **self._hbtn("delete", "🗑", tr("Delete") + " ▾"),
                                   tip=tr("Delete screenshots"))
@@ -2650,8 +2641,6 @@ class App:
         self.more_btn.pack(side="left")
         FlatButton(head, command=self.show_themes, **self._hbtn("themes", "🎨", tr("Themes")),
                    tip=tr("Choose a theme, get new themes online or import your own")).pack(side="left")
-        FlatButton(head, command=self.show_guide, **self._hbtn("help", "?", tr("Help")),
-                   tip=tr("User guide  (F1)")).pack(side="left")
         deco = self.theme.decoration("header")
         if deco:   # theme picture on the right end of the header (e.g. moon and stars)
             im = deco[0]
@@ -2803,6 +2792,7 @@ class App:
                 btns += [x for x in w.pack_slaves() if isinstance(x, FlatButton)]
             elif isinstance(w, FlatButton):
                 btns.append(w)
+        btns = [b for b in btns if b is not self._head_view]
         order = [self._head_title, self._head_view] + btns[:0:-1] + btns[:1]
         return order
 
@@ -2821,7 +2811,9 @@ class App:
             full = w._full_text
             if i >= n:
                 short = full
-            elif w is self._head_title or w is self._head_view or w.cget("image"):
+            elif w is self._head_view:
+                short = self._view_label(short=True)            # "▦  View: 2×2 ▾" -> "2×2 ▾"
+            elif w is self._head_title or w.cget("image"):
                 short = ""
             else:
                 short = full.split()[0] if full.split() else full     # "💾  Save ▾" -> "💾"
@@ -3513,7 +3505,7 @@ class App:
             meta = {"id": it["id"], "num": it["num"], "time": it["time"].isoformat(), "objs": it["objs"],
                     "notes": it["notes"], "scale": it["scale"], "dirty": it.get("dirty", False),
                     "solo": bool(it.get("solo"))}
-            for k in ("box", "src"):
+            for k in ("box", "src", "file", "opened"):
                 if it.get(k):
                     meta[k] = it[k]
             with open(os.path.join(SESSION_DIR, it["id"] + ".json"), "w", encoding="utf-8") as f:
@@ -3591,8 +3583,9 @@ class App:
             b = m.get("box")
             if isinstance(b, list) and len(b) == 4 and all(isinstance(v, int) for v in b) and b[2] > b[0] and b[3] > b[1]:
                 it["box"] = b
-            if isinstance(m.get("src"), str):
-                it["src"] = m["src"]
+            for k in ("src", "file", "opened"):
+                if isinstance(m.get(k), str):
+                    it[k] = m[k]
             for o in it["objs"]:
                 o.setdefault("id", uuid.uuid4().hex[:8])
             self.items.insert(0, it)
@@ -3767,6 +3760,7 @@ class App:
         m.add_separator()
         m.add_command(label=tr("Save as PNG files…"), command=lambda: self.save_all_png(items))
         m.add_command(label=tr("Save in one PDF…"), command=lambda: self.save_all_pdf(items=items))
+        m.add_command(label=tr("Print (one per page)…"), command=lambda: self.print_all(items))
         m.add_separator()
         m.add_command(label=tr("Delete {n} screenshots…", n=n), command=lambda: self.delete_many(items))
         m.tk_popup(e.x_root, e.y_root)
@@ -3780,7 +3774,8 @@ class App:
         m.add_command(label=tr("Open"), command=lambda: (self.set_view("Single"), self.select_item(it)))
         m.add_command(label=tr("Copy this screenshot"), command=lambda: self._copy_img(self.out_image(it), f"#{it['num']}"))
         m.add_command(label=tr("Save this screenshot as…"),
-                      command=lambda: self._save_img(self.out_image(it), f"Capture_{it['num']}", [it]))
+                      command=lambda: self._save_img(self.out_image(it), f"Capture_{it['num']}", [it], it))
+        m.add_command(label=tr("Print…"), command=lambda: self._print([self.out_image(it)]))
         m.add_separator()
         m.add_command(label=tr("Capture the same spot again"), command=lambda: self.recapture(it),
                       state="normal" if it.get("box") else "disabled")
@@ -3927,7 +3922,32 @@ class App:
         self.render()
         self._schedule_copy(150)
 
+    def _view_label(self, short=False):
+        name = tr(self.view.get())
+        return f"{name} ▾" if short else f"{tr('View')}: {name} ▾"
+
+    def _view_menu(self):
+        m = tk.Menu(self.root, tearoff=0, font=UI)
+        var = tk.StringVar(value=self.view.get())
+        self._view_var = var          # keeps the variable alive while the menu is open
+        for i, (name, n) in enumerate(VIEW_MODES):
+            label = (tr("One screenshot") if n == 1 else tr("All screenshots") if n == 0 else
+                     tr("Board {g} (last {n} screenshots)", g=name, n=n))
+            m.add_radiobutton(label=label, value=name, variable=var, accelerator=str(i + 1),
+                              command=lambda nm=name: self.set_view(nm))
+        b = self._head_view
+        m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
+
     def _refresh_view_btns(self):
+        b = getattr(self, "_head_view", None)
+        if b is not None:
+            glyph = "" if b.cget("image") else "▦  "
+            full = ("  " if b.cget("image") else glyph) + self._view_label()
+            b._full_text = full
+            compact = getattr(self, "_head_level", 0) and b in self._head_labels()[:max(0, self._head_level - 1)]
+            b.configure(text=self._view_label(short=True) if compact else full)
+            self._head_avail = None
+            self.root.after_idle(self._fit_header)
         for name, b in self.view_btns.items():
             if name == self.view.get():
                 b.set_colors(ACCENT, "white", ACCENT_D)
@@ -5774,7 +5794,7 @@ class App:
             (self.new_blank if shift else self.new_capture)()
             return "break"
         if ctrl and ks == "s":
-            (self.save_all_png if shift else self.save_view)()
+            (self.save_view if shift else self.save)()
             return "break"
         if typing:
             return
@@ -5798,8 +5818,14 @@ class App:
                     self.select_all_objs()
                 else:
                     self.select_items(list(self.items))
+            elif ks == "o":
+                self.open_files()
+            elif ks == "p" and not shift:
+                self.print_view()
             elif ks == "p" and self.feat["feat_pin"].get():
                 self.pin_current()
+            elif ks == "v" and not shift:
+                self.paste_image()
             elif ks == "t" and self.feat["feat_ocr"].get():
                 self.ocr_current()
             elif ks == "r" and self.feat["feat_record"].get():
@@ -6011,31 +6037,166 @@ class App:
                 it["dirty"] = False
                 self._save_meta(it)
 
-    def _save_img(self, img, base, items=()):
+    def _save_img(self, img, base, items=(), doc=None):
+        """Save As: asks for a file. doc = the screenshot (or "board") whose file Ctrl+S saves to again."""
         last = self.st.get("last_dir") or DEFAULT_SAVE_DIR
+        known = self._doc_file(doc) or (doc.get("opened") if isinstance(doc, dict) else None)
+        if known:
+            folder, name = os.path.split(known)
+            if not os.path.isdir(folder):
+                folder = last
+        else:
+            folder, name = last, f"{base}_{datetime.now():%Y%m%d_%H%M%S}.png"
         p = filedialog.asksaveasfilename(
-            parent=self.root, defaultextension=".png", initialdir=last if os.path.isdir(last) else None,
-            initialfile=f"{base}_{datetime.now():%Y%m%d_%H%M%S}.png", filetypes=SAVE_FILETYPES)
+            parent=self.root, defaultextension=".png", initialdir=folder if os.path.isdir(folder) else None,
+            initialfile=name, filetypes=SAVE_FILETYPES)
         if not p:
             return
+        self._write_img(img, p, items, doc)
+
+    def _write_img(self, img, p, items=(), doc=None):
         try:
             save_image(img, p)
-            self.st["last_dir"] = os.path.dirname(p)
-            self._mark_saved(items)
-            self.set_status(tr("Saved: {p}", p=p))
-            self.flash_msg(tr("✓ Saved"))
         except Exception as ex:
             messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
+            return False
+        self.st["last_dir"] = os.path.dirname(p)
+        if doc == "board":
+            self.board_file = (p, self._board_key())
+        elif isinstance(doc, dict):
+            doc["file"] = p
+        self._mark_saved(items)
+        if isinstance(doc, dict):
+            self._save_meta(doc)
+        self.set_status(tr("Saved: {p}", p=p))
+        self.flash_msg(tr("✓ Saved"))
+        return True
+
+    def _board_key(self):
+        return tuple(i["id"] for i in self.board_items())
+
+    def _view_doc(self):
+        """What Save works on: the selected screenshot in Single view, else the board."""
+        return self.sel if self.view_n() == 1 else "board"
+
+    def _doc_file(self, doc):
+        if doc == "board":
+            f = getattr(self, "board_file", None)
+            return f[0] if f and f[1] == self._board_key() else None
+        return doc.get("file") if isinstance(doc, dict) else None
+
+    def save(self):
+        """Ctrl+S: saves the current view again to the file it was last saved to; the first time it asks."""
+        self.commit_edit()
+        img = self.view_image()
+        if img is None:
+            self.set_status(tr("Take or select a screenshot first"))
+            return
+        doc = self._view_doc()
+        p = self._doc_file(doc)
+        if p and os.path.isdir(os.path.dirname(p)):
+            self._write_img(img, p, self.board_items(), doc)
+        else:
+            self._save_img(img, "Capture" if self.view_n() == 1 else "Board", self.board_items(), doc)
 
     def save_view(self):
+        """Ctrl+Shift+S: Save As – always asks for a file."""
         self.commit_edit()
         img = self.view_image()
         if img is not None:
-            self._save_img(img, "Capture" if self.view_n() == 1 else "Board", self.board_items())
+            self._save_img(img, "Capture" if self.view_n() == 1 else "Board", self.board_items(), self._view_doc())
 
     def save_selected(self):
         if self.sel:
-            self._save_img(self.out_image(self.sel), f"Capture_{self.sel['num']}", [self.sel])
+            self._save_img(self.out_image(self.sel), f"Capture_{self.sel['num']}", [self.sel], self.sel)
+
+    # ===================================================================== open / paste / print
+    def open_files(self):
+        """Ctrl+O: picture files from disk become screenshots (one file opens on its own)."""
+        if self.busy:
+            return
+        last = self.st.get("open_dir") or self.st.get("last_dir") or DEFAULT_SAVE_DIR
+        ps = filedialog.askopenfilenames(
+            parent=self.root, title=tr("Open pictures"), initialdir=last if os.path.isdir(last) else None,
+            filetypes=[(tr("Pictures"), "*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp *.ico"),
+                       (tr("All files"), "*.*")])
+        if not ps:
+            return
+        ps = list(self.root.tk.splitlist(ps)) if isinstance(ps, str) else list(ps)
+        self.st["open_dir"] = os.path.dirname(ps[0])
+        self.set_status(tr("Opening pictures…"))
+        names = {os.path.basename(p): p for p in ps}
+        dropin.load_items(ps, lambda imgs, errs: self.q.put(("opened", imgs, errs, names)))
+
+    def _opened(self, images, errors, names):
+        if len(images) > 1:   # several files: ask like for a drop (board, alone, or over the screenshot)
+            self._dropped(images, errors)
+            return
+        if images:
+            self.add_images(images, solo=True)
+            p = names.get(images[0][0])
+            if p and self.sel:
+                self.sel["opened"] = p
+                self.sel["dirty"] = False      # the file is on disk already
+                self._save_meta(self.sel)
+                self.set_status(tr("Opened {p}", p=p))
+        if errors:
+            bad = "\n".join(f"• {n}: {e}" for n, e in errors[:8])
+            messagebox.showwarning(tr("Open pictures"), tr("These could not be opened as pictures:") + "\n" + bad,
+                                   parent=self.root)
+
+    def paste_image(self):
+        """Ctrl+V: a picture (or picture files) copied in another program."""
+        if self.busy:
+            return
+        try:
+            grab = ImageGrab.grabclipboard()
+        except Exception:
+            grab = None
+        images, errors = dropin.from_clipboard(grab)
+        if not images:
+            self.set_status(tr("No picture on the clipboard"))
+            return
+        self._dropped(images, errors)
+
+    def print_view(self):
+        """Ctrl+P: prints the current view (one screenshot or the board) on one page."""
+        self.commit_edit()
+        img = self.view_image()
+        if img is None:
+            self.set_status(tr("Take or select a screenshot first"))
+            return
+        self._print([img])
+
+    def print_all(self, items=None):
+        """Every screenshot (or the given ones) on its own page, with its number and date, like the PDF."""
+        self.commit_edit()
+        items = [it for it in reversed(self.items) if items is None or it in items]
+        if items:
+            self._print([self.out_image(it, title=True) for it in items])
+
+    def _print(self, images):
+        if not printing.available():
+            messagebox.showinfo(tr("Print"), tr("Printing is only available on Windows."), parent=self.root)
+            return
+        try:
+            owner = int(self.root.wm_frame(), 16)
+        except Exception:
+            owner = 0
+        self.root.config(cursor="watch")
+        try:
+            n = printing.print_images([printing.flatten(im) for im in images], f"{APP_NAME}", owner)
+        except Exception as ex:
+            messagebox.showerror(tr("Print failed"), str(ex), parent=self.root)
+            self.set_status(tr("Print failed"))
+            return
+        finally:
+            self.root.config(cursor="")
+        if n:
+            self.set_status(tr("{n} page(s) sent to the printer", n=n))
+            self.flash_msg(tr("✓ Printed"))
+        else:
+            self.set_status(tr("Cancelled"))
 
     def save_all_png(self, items=None):
         items = list(self.items) if items is None else [it for it in self.items if it in items]
@@ -6194,19 +6355,38 @@ class App:
         self.set_status(tr("Measurement table copied ({n} rows) - paste it into Excel", n=len(rows)))
         self.flash_msg(tr("✓ Copied"))
 
-    def _save_menu(self):
+    def _file_menu(self):
         m = tk.Menu(self.root, tearoff=0, font=UI)
-        m.add_command(label=tr("Save current view as…"), command=self.save_view, accelerator="Ctrl+S")
+        m.add_command(label=tr("Open pictures…"), command=self.open_files, accelerator="Ctrl+O")
+        m.add_command(label=tr("Paste picture"), command=self.paste_image, accelerator="Ctrl+V")
+        m.add_separator()
+        m.add_command(label=tr("Save"), command=self.save, accelerator="Ctrl+S")
+        m.add_command(label=tr("Save current view as…"), command=self.save_view, accelerator="Ctrl+Shift+S")
         m.add_command(label=tr("Save selected screenshot as…"), command=self.save_selected)
         m.add_separator()
-        m.add_command(label=tr("Save all screenshots as PNG files…"), command=self.save_all_png, accelerator="Ctrl+Shift+S")
+        m.add_command(label=tr("Copy current view"), command=self.copy_view, accelerator="Ctrl+C")
+        m.add_separator()
+        m.add_command(label=tr("Print…"), command=self.print_view, accelerator="Ctrl+P")
+        m.add_command(label=tr("Print all screenshots (one per page)…"), command=self.print_all)
+        m.add_separator()
+        m.add_command(label=tr("Save all screenshots as PNG files…"), command=self.save_all_png)
         m.add_command(label=tr("Export all screenshots to one PDF…"), command=self.save_all_pdf)
         m.add_command(label=tr("Export board screenshots to PDF…"), command=lambda: self.save_all_pdf(True))
         m.add_separator()
         m.add_command(label=tr("Export board as a report (PDF / Word)…"), command=self.export_report)
         m.add_command(label=tr("Copy board measurements as a table (Excel)"), command=self.copy_measure_table)
+        m.add_separator()
+        self._help_items(m)
         b = self.save_btn
         m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
+
+    def _help_items(self, m):
+        m.add_command(label=tr("User guide"), command=self.show_guide, accelerator="F1")
+        m.add_command(label=tr("Keyboard shortcuts"), command=self.show_shortcuts)
+        m.add_command(label=tr("About {app}", app=APP_NAME), command=lambda: messagebox.showinfo(
+            tr("About"), f"{APP_NAME}  v{VERSION}\n\n" + tr(
+                "Multi-screenshot board with annotation, measurement and notes.\nHistory folder: {p}", p=SESSION_DIR),
+            parent=self.root))
 
     def _options_menu(self):
         m = tk.Menu(self.root, tearoff=0, font=UI)
@@ -6277,13 +6457,6 @@ class App:
         for code, name in LANGS:
             lm.add_radiobutton(label=name, value=code, variable=self._lang_var, command=lambda c=code: self.set_lang(c))
         m.add_cascade(label=tr("Language"), menu=lm)
-        m.add_separator()
-        m.add_command(label=tr("User guide"), command=self.show_guide, accelerator="F1")
-        m.add_command(label=tr("Keyboard shortcuts"), command=self.show_shortcuts)
-        m.add_command(label=tr("About {app}", app=APP_NAME), command=lambda: messagebox.showinfo(
-            tr("About"), f"{APP_NAME}  v{VERSION}\n\n" + tr(
-                "Multi-screenshot board with annotation, measurement and notes.\nHistory folder: {p}", p=SESSION_DIR),
-            parent=self.root))
         b = self.more_btn
         m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
 
@@ -6537,7 +6710,7 @@ class App:
 
     def show_shortcuts(self):
         txt = shortcuts_text()
-        extra = [line for k, line in (("feat_pin", tr("Ctrl+P         pin screenshot to the screen")),
+        extra = [line for k, line in (("feat_pin", tr("Ctrl+Shift+P  pin screenshot to the screen")),
                                        ("feat_ocr", tr("Ctrl+T         extract text (OCR)")),
                                        ("feat_record", tr("Ctrl+R         record screen (GIF / MP4)  ·  Esc stop")))
                  if self.feat[k].get()]
@@ -6555,7 +6728,7 @@ class App:
         btns = []
         if self.feat["feat_pin"].get():
             btns.append(("pin", "📌", tr("Pin"), self.pin_current,
-                         tr("Pin the screenshot above all windows  (Ctrl+P)\n"
+                         tr("Pin the screenshot above all windows  (Ctrl+Shift+P)\n"
                             "Drag to move · wheel to zoom · Ctrl+wheel opacity · double-click or Esc to close")))
         if self.feat["feat_ocr"].get():
             btns.append(("ocr", "🔤", tr("Text"), self.ocr_current,
@@ -6750,6 +6923,8 @@ class App:
                         self.set_status(tr("⚠ Clipboard busy - try Copy again"))
                 elif m[0] == "dropped":
                     self._dropped(*m[1:])
+                elif m[0] == "opened":
+                    self._opened(*m[1:])
                 elif m[0] == "gif_progress":
                     self.set_status(tr("Saving {f}… {p}%", f=m[2], p=m[1]))
                 elif m[0] == "gif_saved":

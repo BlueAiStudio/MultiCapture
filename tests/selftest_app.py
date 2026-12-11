@@ -338,6 +338,43 @@ assert not [x for x in base["objs"] if x["type"] == "image"], "undo removes the 
 app.redo()
 assert [x for x in base["objs"] if x["type"] == "image"], "redo restores it"
 print("drop overlay OK")
+
+# --- File menu: Open (Ctrl+O), Paste (Ctrl+V), Save (Ctrl+S) again to the same file, Save As (Ctrl+Shift+S)
+real_open, real_save = mc.filedialog.askopenfilenames, mc.filedialog.asksaveasfilename
+mc.filedialog.askopenfilenames = lambda **k: (drop_png,)
+n_items = len(app.items)
+app.open_files()
+pump(1.0)
+assert len(app.items) == n_items + 1 and app.sel.get("solo") and app.view_n() == 1, "one opened file opens on its own"
+opened = app.sel
+assert opened.get("opened") == drop_png and not opened.get("dirty"), opened.get("opened")
+asked = []
+save_to = os.path.join(os.environ["APPDATA"], "saved_view.png")
+mc.filedialog.asksaveasfilename = lambda **k: (asked.append(k), save_to)[1]
+app.save()
+assert len(asked) == 1 and asked[0]["initialfile"] == "dropped.png", asked     # first Save asks, next to the opened file
+assert os.path.isfile(save_to) and opened.get("file") == save_to
+os.remove(save_to)
+app.save()
+assert len(asked) == 1 and os.path.isfile(save_to), "second Save writes again without asking"
+app.save_view()
+assert len(asked) == 2 and asked[1]["initialfile"] == "saved_view.png", "Save As always asks"
+app.set_view("2×2")
+app.save()
+assert len(asked) == 3, "the board has its own file"
+app.save()
+assert len(asked) == 3, "the board is saved again without asking"
+mc.filedialog.askopenfilenames, mc.filedialog.asksaveasfilename = real_open, real_save
+assert "2×2" in app._head_view.cget("text") or app._head_view.cget("text") == "", app._head_view.cget("text")
+app.set_view("Single")
+n_items = len(app.items)
+real_grab = mc.ImageGrab.grabclipboard
+mc.ImageGrab.grabclipboard = lambda: Image.new("RGB", (40, 30), "red")
+choice[0] = "solo"
+app.paste_image()
+mc.ImageGrab.grabclipboard = real_grab
+assert len(app.items) == n_items + 1 and app.sel["size"] == (40, 30), "Ctrl+V adds the copied picture"
+print("open / paste / save / save as OK")
 mc.DropDialog = real_dialog
 
 app.feat["feat_scroll"].set(False)

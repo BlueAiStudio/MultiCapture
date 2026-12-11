@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **File menu** (the top bar's Save button is now **File ▾**), with the usual commands and shortcuts:
+  - **Open pictures…** (`Ctrl+O`): picture files open as screenshots (one file on its own; several can go on the board, alone, or on top of the current screenshot).
+  - **Paste picture** (`Ctrl+V`): a picture (or picture files) copied in another program.
+  - **Save** (`Ctrl+S`): the first time it asks for a file (next to the original for an opened picture), after that it saves to the same file again without asking. Each screenshot remembers its file, also after a restart; the board has its own.
+  - **Save as…** (`Ctrl+Shift+S`, which used to save all screenshots as PNG files; that is still in the menu).
+  - **Print…** (`Ctrl+P`): the Windows print dialog (printer, copies, paper, orientation), then the current view on one page, centred and as large as fits (never larger than on screen). Landscape is preselected for wide pictures. **Print all screenshots** prints one per page with its number and date; also on a history card's right-click menu and for several selected screenshots. Plain GDI through ctypes, so no new package.
+  - Copy current view (`Ctrl+C`), the user guide, keyboard shortcuts and About moved into this menu, so the top bar has fewer buttons.
+- **View ▾** is one drop-down button (Single, 2×2, 3×3, 4×4, All; keys 1–5 still work) instead of five buttons.
+- **Pin to screen** moved from `Ctrl+P` to `Ctrl+Shift+P`.
+
 ## 1.5.2
 
 - **Top bar keeps its button names**: when the window is too narrow for the whole top bar, only as many buttons as needed lose their names, starting from the right end (Help, Themes, Options …); the others keep them. 1.5.1 turned every button into a bare icon as soon as the bar did not fit, which happened often in French or with a decorated theme.

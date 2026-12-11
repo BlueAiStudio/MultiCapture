@@ -26,8 +26,8 @@ The built-in Snipping Tool keeps one capture at a time. MultiCapture keeps **all
 - **Same spot + compare**: ⟳ Same spot (`Ctrl+Shift+R`, or `Ctrl+Alt+R` from anywhere) captures exactly the same screen area again; a Compare window shows before / after with a draggable slider or side by side, and highlights the differences with red boxes. Board cells can be zoomed and panned together (synced zoom).
 - **Paint-style tools**: eraser, fill bucket, colour picker, crop, rotate / flip, resize, and a blank canvas to draw on (`Ctrl+Shift+N`). Fills and erasing stay undoable and editable.
 - **Notes panel** for each screenshot, optionally included in copies and exports.
-- **Export** to PNG / JPG / BMP / PDF, either one image or all of them (separate PNG files or one PDF).
-- **Board report** (Save menu): the board's screenshots with a title, the date, each screenshot's notes and measurements and a measurement summary table, as a PDF or Word (.docx) file. The measurement table can also be copied straight into Excel.
+- **File menu**: open pictures (`Ctrl+O`), paste a copied picture (`Ctrl+V`), save (`Ctrl+S`, asks only the first time) and save as (`Ctrl+Shift+S`) to PNG / JPG / BMP / TIFF / WebP / PDF, print with the Windows print dialog (`Ctrl+P`), and export all screenshots (separate PNG files or one PDF).
+- **Board report** (File menu): the board's screenshots with a title, the date, each screenshot's notes and measurements and a measurement summary table, as a PDF or Word (.docx) file. The measurement table can also be copied straight into Excel.
 - **On close**, the app asks whether to save, with a choice of folder and formats.
 - **Delete menu**: delete the selected capture, the current board, or everything.
 - **Global hotkey** `Ctrl+Alt+S`. Region, full-screen and last-region modes, with an optional delay.
@@ -38,7 +38,7 @@ The built-in Snipping Tool keeps one capture at a time. MultiCapture keeps **all
 
 Switch each one on in **Options → Extra features**. While a feature is off it adds nothing to the window. None of them needs a download or an internet connection.
 
-- **Pin to screen** (`Ctrl+P`): float a screenshot above all windows. Drag to move, wheel to zoom, Ctrl+wheel for opacity.
+- **Pin to screen** (`Ctrl+Shift+P`): float a screenshot above all windows. Drag to move, wheel to zoom, Ctrl+wheel for opacity.
 - **Text recognition (OCR)** (`Ctrl+T`): extract the text of a screenshot with the OCR engine built into Windows 10/11, offline. Supports every language Windows has OCR for (Chinese, English, French, …).
 - **Scrolling capture**: a "Scrolling" capture mode that auto-scrolls a window and stitches it into one long image.
 - **Screen recording to MP4 or GIF** (`Ctrl+R`): record a region or the full screen to an MP4 video (no length limit, optional microphone and/or system sound) or an animated GIF (up to 60 s), at 5 / 10 / 15 fps. MP4 and sound are bundled in the .exe; from source: `pip install imageio-ffmpeg pyaudiowpatch`.
@@ -110,15 +110,16 @@ Session data is stored in `%APPDATA%\MultiCapture\`.
 - **同位置重截 + 对比**：「⟳ 同位置」（`Ctrl+Shift+R`，任意位置 `Ctrl+Alt+R`）按上一张截图的位置重新截取完全相同的区域；对比窗口可拖动滑块或并排查看前后两张图，并用红框高亮不同之处。宫格里的图片可以一起缩放、平移（同步缩放）；
 - 类似 Windows“画图”的工具：橡皮擦、油漆桶、取色器、裁剪、旋转 / 翻转、调整大小，还可以新建空白画布来画画（`Ctrl+Shift+N`）；
 - 右侧是笔记栏，可以选择是否把笔记一起复制或导出；
+- 「文件」菜单：打开图片（`Ctrl+O`）、粘贴图片（`Ctrl+V`）、保存（`Ctrl+S`，只有第一次会问存到哪里）、另存为（`Ctrl+Shift+S`）、用 Windows 打印对话框打印（`Ctrl+P`），以及全部导出为 PNG 或一个 PDF；
 - 可导出为 PNG、JPG、BMP 或 PDF；关闭软件时会提示是否保存；
-- 「保存」菜单可把拼图一键导出为报告（PDF 或 Word），包含标题、日期、每张截图的备注和测量结果，以及测量汇总表；测量表也可以直接复制粘贴到 Excel；
+- 「文件」菜单可把拼图一键导出为报告（PDF 或 Word），包含标题、日期、每张截图的备注和测量结果，以及测量汇总表；测量表也可以直接复制粘贴到 Excel；
 - 「删除」菜单可以删除当前截图、整个宫格或全部截图；
 - 全局快捷键 `Ctrl+Alt+S`；界面支持中文、英文、法文，并内置使用说明。
 - **主题**：可以更换界面配色、每个功能的图标和装饰图，还能给复制或导出的截图加上边框。自带「鲜花」「夜晚」「简约卡片」「冬天」「圣诞」「新年」，点「获取在线主题」下载新主题（只有这时才联网），也可以[自己制作](docs/THEMES.md)。
 
 可选的扩展功能（默认关闭，在「选项」→「扩展功能」中单独打开，全部离线、无需下载）：
 
-- **贴图置顶**（`Ctrl+P`）：把截图钉在所有窗口最上层，可拖动、缩放、调透明度；
+- **贴图置顶**（`Ctrl+Shift+P`）：把截图钉在所有窗口最上层，可拖动、缩放、调透明度；
 - **文字识别 OCR**（`Ctrl+T`）：使用 Windows 10/11 自带的 OCR 引擎识别截图中的文字，支持中文、英文等；
 - **长截图 / 滚动截图**：截图模式中多出「长截图」，自动滚动窗口并拼接成一张长图；
 - **录屏 MP4 / GIF**（`Ctrl+R`）：把屏幕区域或全屏录成 MP4 视频（不限时长，可录麦克风和/或系统声音）或 GIF 动图（最长 60 秒），每秒 5 / 10 / 15 帧。.exe 已自带 MP4 和录音；源码运行需 `pip install imageio-ffmpeg pyaudiowpatch`。
