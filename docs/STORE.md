@@ -80,11 +80,10 @@ so you can compare, arrange, annotate and paste several screenshots at once, wit
 Free and open source (MIT). No account, no ads, no tracking. Your screenshots never leave your computer.
 
 **What's new in this version:**
-Long (scrolling) screenshots are much more reliable: they now work in browsers and most apps, follow a panel
-that scrolls inside a still window, carry on past moving banners and videos, and no longer leave thin dark lines
-at the joins (also in PDF). Select several annotations or screenshots with Ctrl / Shift and move, edit, copy or
-export them together. New Winter, Christmas and New Year themes. The window stays maximized after a capture and
-fits narrow windows and small screens. Fixes for scale calibration and floating pictures.
+The top bar keeps its button names: when the window is too narrow, only as many buttons as needed show just
+their icon, starting from the right end, instead of all of them.
+Also in 1.5.1: much more reliable long (scrolling) screenshots, multi-select with Ctrl / Shift, and new Winter,
+Christmas and New Year themes.
 
 **Product features** (one per line, max 200 characters each):
 - Keeps every screenshot in a history panel instead of overwriting the last one
@@ -128,7 +127,8 @@ fits narrow windows and small screens. Fixes for scale calibration and floating 
 免费开源（MIT）。无需账号、无广告、不跟踪。你的截图不会离开你的电脑。
 
 **此版本的新增内容：**
-滚动长截图更可靠：现在支持浏览器和大多数软件，能识别静止窗口里单独滚动的面板，遇到自动播放的横幅或视频也不会中断，拼接处不再出现细黑线（导出 PDF 也一样）。可以用 Ctrl / Shift 多选标注或截图，一起移动、修改、复制或导出。新增冬季、圣诞和新年主题。截图后窗口保持最大化，窄窗口和小屏幕也能完整显示。修复了比例校准和悬浮图片的问题。
+顶部栏的按钮名字会保留：窗口太窄时，只从最右边开始把必要的几个按钮变成图标，不再全部变成小图标。
+1.5.1 的更新：滚动长截图更可靠，可以用 Ctrl / Shift 多选，新增冬季、圣诞和新年主题。
 
 **产品功能：**
 - 每张截图都保留在历史面板里，不会覆盖上一张
@@ -177,12 +177,10 @@ panneau d'historique : comparez, disposez, annotez et collez plusieurs captures 
 Gratuit et open source (MIT). Sans compte, sans publicité, sans suivi. Vos captures ne quittent jamais votre ordinateur.
 
 **Nouveautés de cette version :**
-Les captures défilantes (longues) sont bien plus fiables : elles fonctionnent dans les navigateurs et la plupart
-des applications, suivent un panneau qui défile dans une fenêtre fixe, continuent malgré les bandeaux animés et
-les vidéos, et ne laissent plus de fines lignes sombres aux raccords (aussi en PDF). Sélectionnez plusieurs
-annotations ou captures avec Ctrl / Maj pour les déplacer, modifier, copier ou exporter ensemble. Nouveaux thèmes
-Hiver, Noël et Nouvel An. La fenêtre reste agrandie après une capture et s'adapte aux fenêtres étroites et aux
-petits écrans. Corrections pour l'étalonnage de l'échelle et les images superposées.
+La barre du haut garde le nom de ses boutons : quand la fenêtre est trop étroite, seuls les boutons nécessaires,
+en partant de la droite, n'affichent plus que leur icône, au lieu de tous.
+Aussi dans la 1.5.1 : captures défilantes bien plus fiables, sélection multiple avec Ctrl / Maj, et nouveaux
+thèmes Hiver, Noël et Nouvel An.
 
 **Fonctionnalités du produit :**
 - Garde chaque capture dans un historique au lieu d'écraser la précédente
