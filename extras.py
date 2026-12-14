@@ -148,12 +148,14 @@ def exclude_from_capture(win):
 
 
 def send_wheel(box, notches):
-    """Scrolls the window under the region down by a number of wheel notches."""
+    """Scrolls the window under the region down by a number of wheel notches (up if negative).
+    Fractions of a notch are sent as a smaller wheel delta: browsers and most modern apps scroll
+    by that fraction, which helps with grids that jump a whole screen per notch."""
     if not IS_WIN:
         return
     l, t, r, b = box
     cx, cy = (l + r) // 2, (t + b) // 2
-    delta = -120 * notches
+    delta = -int(round(120 * notches))
     cur = cursor_pos()
     if cur and l <= cur[0] < r and t <= cur[1] < b:
         _u32.mouse_event(0x0800, 0, 0, ctypes.c_uint32(delta & 0xFFFFFFFF), 0)   # MOUSEEVENTF_WHEEL
@@ -750,6 +752,13 @@ class Stitcher:
         self.last, self.last_sig = img, sig
         return "full" if self.height >= self.max_h else "added"
 
+    def behind(self, img):
+        """True if img shows content from above the last frame (the region was scrolled back too far)."""
+        if self.x1 - self.x0 != img.width:
+            img = img.crop((self.x0, 0, self.x1, img.height))
+        r = find_shift(row_sigs(img), self.last_sig)
+        return bool(r and r[0] > 0)
+
     def result(self):
         parts = list(self.strips)
         if self.matched and self.done < self.last.height:
@@ -764,7 +773,16 @@ class Stitcher:
 
 
 class ScrollCapture:
-    """Grabs a region repeatedly while it scrolls (auto-scroll or by hand) and stitches the frames."""
+    """Grabs a region repeatedly while it scrolls (auto-scroll or by hand) and stitches the frames.
+
+    A frame is stitched only once the screen has settled (two grabs in a row are the same), so a smooth
+    scroll animation or a grid that paints its new rows a moment after it moved never ends up in the
+    result. When auto-scroll loses track (the content jumped further than one screen, as some grids do
+    for each wheel notch), it scrolls back and carries on with smaller wheel steps."""
+
+    SETTLE_TRIES = 8         # grabs to wait for the screen to stop changing before stitching anyway
+    MIN_NOTCH = 0.25         # smallest wheel step auto-scroll falls back to
+    MAX_LOST = 8             # auto-scroll gives up (by hand) after this many back-ups in a row
 
     def __init__(self, master, box, on_done, auto=True):
         self.master, self.box, self.on_done = master, box, on_done
@@ -772,6 +790,11 @@ class ScrollCapture:
         self.same = 0
         self.moved = False      # True once the content has scrolled at least once
         self.stitch = None
+        self.notches = max(1, min(5, (box[3] - box[1]) // 260))   # wheel notches per auto step
+        self.sent = 0           # notches sent by the last auto step (to scroll back after a jump)
+        self.lost = 0           # back-ups in a row
+        self.prev = None        # bytes of the last grab, to see whether the screen has settled
+        self.unsettled = self.calm = 0
         self.frame = RegionFrame(master, box, ACCENT)
         self.bar = FloatBar(master, box, [("auto", "", self.toggle_auto), ("done", "✓  " + tr("Done"), self.finish),
                                           ("cancel", "✕  " + tr("Cancel"), self.cancel)])
@@ -799,6 +822,7 @@ class ScrollCapture:
     def toggle_auto(self):
         self.auto = not self.auto
         self.same = 0
+        self.lost = 0
         self._auto_label()
         if self.auto:
             cursor_into(self.box)     # the pointer is on the Auto-scroll button, outside the region
@@ -807,12 +831,37 @@ class ScrollCapture:
     def _loop(self):
         self.gen += 1
         g = self.gen
+        self.prev, self.unsettled, self.calm = None, 0, 0
         if self.auto:
-            h = self.box[3] - self.box[1]
-            send_wheel(self.box, max(1, min(5, h // 260)))
+            self.sent = self.notches
+            send_wheel(self.box, self.notches)
             self.master.after(380, lambda: self._step(g))
         else:
             self.master.after(150, lambda: self._step(g))
+
+    def _wait(self):
+        """Grab again shortly, without scrolling: the screen is still moving or painting."""
+        g = self.gen
+        self.master.after(120 if self.auto else 150, lambda: self._step(g))
+
+    def _back_up(self):
+        """Auto-scroll jumped past the last frame: scroll back and continue with smaller steps."""
+        self.lost += 1
+        if self.lost > self.MAX_LOST:
+            self.auto = False
+            self.lost = 0
+            self._auto_label()
+            self.bar.set(tr("⚠ Lost track – scroll back up a little, then more slowly"))
+            self._loop()
+            return
+        self.bar.set(tr("Scrolling more slowly…"))
+        if self.sent:
+            send_wheel(self.box, -self.sent)
+        self.notches = max(self.MIN_NOTCH, 1 if self.notches > 1 else self.notches / 2)
+        self.gen += 1
+        g = self.gen
+        self.prev, self.unsettled, self.calm, self.sent = None, 0, 0, 0
+        self.master.after(500, lambda: self._step(g))
 
     def _step(self, g):
         if self.closed or g != self.gen:
@@ -821,7 +870,25 @@ class ScrollCapture:
             self.finish()
             return
         try:
-            r = self.stitch.add(grab_box(self.box))
+            img = grab_box(self.box)
+        except Exception:
+            img = None
+        tries, need = (self.SETTLE_TRIES, 2) if self.auto else (2, 1)   # by hand: keep up with the user
+        if img is not None and self.unsettled < tries:
+            # Auto-scroll stitches only a frame that has stayed the same over two short waits (a quarter second).
+            # Up to SETTLE_TRIES changing grabs, then stitch anyway (a video or an animation never settles).
+            data = img.tobytes()
+            if data == self.prev:
+                self.calm += 1
+            else:
+                if self.prev is not None:
+                    self.unsettled += 1
+                self.prev, self.calm = data, 0
+            if self.calm < need:
+                self._wait()
+                return
+        try:
+            r = self.stitch.add(img)
         except Exception:
             r = "lost"
         h = self.stitch.height
@@ -829,8 +896,22 @@ class ScrollCapture:
             self.finish()
             return
         if r == "lost":
+            if self.auto:
+                behind = False
+                try:      # only after a back-up: a grid that stopped at its end scrolls back up too far
+                    behind = self.lost > 0 and img is not None and self.stitch.behind(img)
+                except Exception:
+                    pass
+                if behind:                        # scrolled back too far: just go on down
+                    self._loop()
+                    return
+                self._back_up()
+                return
             self.bar.set(tr("⚠ Lost track – scroll back up a little, then more slowly"))
         elif r == "same":
+            if self.sent == 0 and self.auto:      # just scrolled back: this frame is where we were
+                self._loop()
+                return
             self.same += 1
             if self.auto and self.same >= 3:
                 if self.moved:                    # nothing moves any more: end of the page
@@ -845,6 +926,7 @@ class ScrollCapture:
             self.bar.set(tr("{h} px  ·  scroll down (by hand or Auto-scroll)  ·  Esc = done", h=h))
         else:
             self.same = 0
+            self.lost = 0
             self.moved = True
             self.bar.set(tr("{h} px  ·  scroll down (by hand or Auto-scroll)  ·  Esc = done", h=h))
         self._loop()

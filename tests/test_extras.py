@@ -197,6 +197,7 @@ class ScrollEndTest(unittest.TestCase):
     def make(self, results):
         sc = extras.ScrollCapture.__new__(extras.ScrollCapture)
         sc.box, sc.auto, sc.gen, sc.closed, sc.same, sc.moved = (0, 0, 100, 100), True, 0, False, 0, False
+        sc.notches, sc.sent, sc.lost, sc.prev, sc.unsettled, sc.calm = 1, 1, 0, None, 0, 0
         sc.finished = False
         sc.labels, sc.msgs = [], []
         feed = iter(results)
@@ -234,6 +235,84 @@ class ScrollEndTest(unittest.TestCase):
         sc = self.make(["added", "added", "same", "same", "same"])
         self.run_steps(sc, 5)
         self.assertTrue(sc.finished)
+
+
+class AutoScrollSimTest(unittest.TestCase):
+    """Runs ScrollCapture against a simulated window: a clock, a wheel that moves the content by a set
+    amount per notch (optionally with a scroll animation), and rows that are painted a moment late."""
+
+    def simulate(self, per_notch, anim=0, lazy=0, view_h=400):
+        doc = page(h=2600, seed=7)
+        max_top = doc.height - view_h
+        clock = {"t": 0, "q": [], "n": 0}
+        st = {"p0": 0, "p1": 0, "t0": -10 ** 6, "seen": (0, view_h)}
+
+        class Master:
+            def after(self, ms, fn):
+                clock["n"] += 1
+                clock["q"].append((clock["t"] + ms, clock["n"], fn))
+
+        def pos(t):
+            if t >= st["t0"] + anim:
+                return st["p1"]
+            f = (t - st["t0"]) / anim
+            return int(round(st["p0"] + (st["p1"] - st["p0"]) * (1 - (1 - f) ** 2)))
+
+        def wheel(box, n):
+            p = pos(clock["t"])
+            st.update(p0=p, t0=clock["t"], seen=(p, p + view_h))
+            st["p1"] = max(0, min(max_top, int(round(st["p1"] + n * per_notch))))
+
+        def grab(box):
+            p = pos(clock["t"])
+            img = doc.crop((0, p, doc.width, p + view_h))
+            if lazy and clock["t"] < st["t0"] + anim + lazy and p + view_h > st["seen"][1]:
+                img.paste((255, 255, 255), (0, max(0, st["seen"][1] - p), doc.width, view_h))
+            return img
+
+        class Bar:
+            def __init__(self, *a, **k):
+                self.buttons = {"auto": type("B", (), {"configure": lambda *a, **k: None})()}
+
+            def set(self, m):
+                pass
+
+            def destroy(self):
+                pass
+        saved = {k: getattr(extras, k) for k in ("grab_box", "send_wheel", "cursor_into", "esc_pressed",
+                                                  "RegionFrame", "FloatBar")}
+        extras.grab_box, extras.send_wheel = grab, wheel
+        extras.cursor_into, extras.esc_pressed = (lambda b: None), (lambda: False)
+        extras.RegionFrame = lambda *a, **k: type("F", (), {"destroy": lambda self: None})()
+        extras.FloatBar = Bar
+        out = {}
+        try:
+            extras.ScrollCapture(Master(), (0, 0, doc.width, view_h), lambda img, err: out.setdefault("img", img))
+            while clock["q"] and "img" not in out and clock["t"] < 300000:
+                clock["q"].sort()
+                clock["t"], _, fn = clock["q"].pop(0)
+                fn()
+        finally:
+            for k, v in saved.items():
+                setattr(extras, k, v)
+        img = out.get("img")
+        self.assertIsNotNone(img)
+        self.assertEqual(img.size, doc.size)
+        self.assertEqual(img.tobytes(), doc.tobytes())
+
+    def test_small_steps(self):
+        self.simulate(per_notch=60)
+
+    def test_jump_bigger_than_the_view(self):
+        # Grids that move a whole screen (or more) per notch: auto-scroll must back up and slow down.
+        self.simulate(per_notch=500)
+
+    def test_jump_of_exactly_one_view(self):
+        self.simulate(per_notch=400)
+
+    def test_animation_and_late_paint(self):
+        # Rows painted after the scroll ends must not end up blank in the result.
+        self.simulate(per_notch=90, anim=500, lazy=150)
 
 
 class OcrTextTest(unittest.TestCase):
