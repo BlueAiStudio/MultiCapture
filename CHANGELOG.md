@@ -11,6 +11,7 @@
   - Copy current view (`Ctrl+C`), the user guide, keyboard shortcuts and About moved into this menu, so the top bar has fewer buttons.
 - **View ▾** is one drop-down button (Single, 2×2, 3×3, 4×4, All; keys 1–5 still work) instead of five buttons.
 - **Pin to screen** moved from `Ctrl+P` to `Ctrl+Shift+P`.
+- **Scrolling capture of grids and tables that jump a lot per wheel notch** (e.g. a 276-row attachment grid in a web ERP stopped after the first screen with "Lost track"): auto-scroll now scrolls back and continues with smaller wheel steps (down to a quarter notch) instead of losing track for good, and it stitches a frame only once the screen has stopped moving, so smooth-scroll animations and rows that are painted a moment late no longer leave blank or torn bands.
 
 ## 1.5.2
 

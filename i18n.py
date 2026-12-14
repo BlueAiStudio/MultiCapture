@@ -700,6 +700,7 @@ TR = {
          "{h} px  ·  向下滚动（手动或自动滚动）  ·  Esc = 完成"),
     "⚠ Lost track – scroll back up a little, then more slowly": ("⚠ Raccord perdu – remontez un peu, puis défilez plus lentement",
                                                                   "⚠ 拼接中断 —— 请往回滚一点，再慢一些向下滚"),
+    "Scrolling more slowly…": ("Défilement plus lent…", "滚得太快，正在退回并放慢…"),
     "Stop": ("Arrêter", "停止"),
     "Esc or Stop to finish": ("Échap ou Arrêter pour terminer", "按 Esc 或「停止」结束"),
     "Recording cancelled": ("Enregistrement annulé", "已取消录屏"),
