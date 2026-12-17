@@ -80,10 +80,9 @@ so you can compare, arrange, annotate and paste several screenshots at once, wit
 Free and open source (MIT). No account, no ads, no tracking. Your screenshots never leave your computer.
 
 **What's new in this version:**
-The top bar keeps its button names: when the window is too narrow, only as many buttons as needed show just
-their icon, starting from the right end, instead of all of them.
-Also in 1.5.1: much more reliable long (scrolling) screenshots, multi-select with Ctrl / Shift, and new Winter,
-Christmas and New Year themes.
+New File menu: open and paste pictures, Save / Save as, Print (Ctrl+P), and export the selected screenshots to one
+PDF. View is now one drop-down button, so the top bar is shorter. Scrolling capture works on long grids and tables
+that jump a lot per wheel notch, and on pages with pictures or video thumbnails. Pin to screen moved to Ctrl+Shift+P.
 
 **Product features** (one per line, max 200 characters each):
 - Keeps every screenshot in a history panel instead of overwriting the last one
@@ -127,8 +126,7 @@ Christmas and New Year themes.
 免费开源（MIT）。无需账号、无广告、不跟踪。你的截图不会离开你的电脑。
 
 **此版本的新增内容：**
-顶部栏的按钮名字会保留：窗口太窄时，只从最右边开始把必要的几个按钮变成图标，不再全部变成小图标。
-1.5.1 的更新：滚动长截图更可靠，可以用 Ctrl / Shift 多选，新增冬季、圣诞和新年主题。
+新增「文件」菜单：打开和粘贴图片、保存 / 另存为、打印（Ctrl+P），还能把选中的截图导出成一个 PDF。「视图」改成一个下拉按钮，顶部栏更简洁。滚动长截图现在支持每次滚动跳很多行的长表格，以及带图片或视频缩略图的网页。置顶贴图的快捷键改为 Ctrl+Shift+P。
 
 **产品功能：**
 - 每张截图都保留在历史面板里，不会覆盖上一张
@@ -177,10 +175,10 @@ panneau d'historique : comparez, disposez, annotez et collez plusieurs captures 
 Gratuit et open source (MIT). Sans compte, sans publicité, sans suivi. Vos captures ne quittent jamais votre ordinateur.
 
 **Nouveautés de cette version :**
-La barre du haut garde le nom de ses boutons : quand la fenêtre est trop étroite, seuls les boutons nécessaires,
-en partant de la droite, n'affichent plus que leur icône, au lieu de tous.
-Aussi dans la 1.5.1 : captures défilantes bien plus fiables, sélection multiple avec Ctrl / Maj, et nouveaux
-thèmes Hiver, Noël et Nouvel An.
+Nouveau menu Fichier : ouvrir et coller des images, Enregistrer / Enregistrer sous, Imprimer (Ctrl+P) et exporter
+les captures sélectionnées dans un seul PDF. Affichage devient un seul bouton déroulant : la barre du haut est plus
+courte. La capture défilante fonctionne sur les longues grilles et tableaux qui sautent beaucoup à chaque cran de
+molette, et sur les pages avec des images ou des miniatures vidéo. Épingler à l'écran passe à Ctrl+Maj+P.
 
 **Fonctionnalités du produit :**
 - Garde chaque capture dans un historique au lieu d'écraser la précédente

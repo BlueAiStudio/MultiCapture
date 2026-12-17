@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 - **File menu** (the top bar's Save button is now **File ▾**), with the usual commands and shortcuts:
   - **Open pictures…** (`Ctrl+O`): picture files open as screenshots (one file on its own; several can go on the board, alone, or on top of the current screenshot).
