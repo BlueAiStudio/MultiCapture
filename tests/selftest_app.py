@@ -365,31 +365,38 @@ app.save()
 assert len(asked) == 3, "the board has its own file"
 app.save()
 assert len(asked) == 3, "the board is saved again without asking"
-# File menu: export only the selected screenshots to one PDF, one per page
-labels = []
-real_popup = mc.tk.Menu.tk_popup
-mc.tk.Menu.tk_popup = lambda m, *a: labels.extend(
-    (m.entrycget(i, "label"), m.entrycget(i, "state"), m) for i in range(m.index("end") + 1)
-    if m.type(i) == "command")
-app.set_view("Single")
-two = app.items[:2]
-app.select_items(two, current=two[0])
-app._file_menu()
-pdf_entry = [x for x in labels if "PDF" in x[0] and "2" in x[0] and x[1] == "normal" and "选中" in x[0]]
-assert len(pdf_entry) == 1, [x[:2] for x in labels]
-pdf_to = os.path.join(os.environ["APPDATA"], "selected.pdf")
-mc.filedialog.asksaveasfilename = lambda **k: pdf_to
-menu = pdf_entry[0][2]
-menu.invoke([menu.entrycget(i, "label") if menu.type(i) == "command" else None
-             for i in range(menu.index("end") + 1)].index(pdf_entry[0][0]))
-with open(pdf_to, "rb") as f:
-    n_pages = len(re.findall(rb"/Type\s*/Page(?!s)", f.read()))
-assert n_pages == 2, n_pages                   # one page per selected screenshot
-mc.tk.Menu.tk_popup = real_popup
-print("export selected to PDF OK")
 mc.filedialog.askopenfilenames, mc.filedialog.asksaveasfilename = real_open, real_save
 assert "2×2" in app._head_view.cget("text") or app._head_view.cget("text") == "", app._head_view.cget("text")
 app.set_view("Single")
+# File menu: export only the selected screenshots to one PDF, one per page
+real_popup = mc.tk.Menu.tk_popup
+try:
+    menus = []
+    mc.tk.Menu.tk_popup = lambda m, *a: menus.append(m)
+    before = app.sel
+    two = app.items[:2]
+    app.select_items(two, current=two[0])
+    n_picked = len(app.picked_items())
+    app._file_menu()
+    menu = menus[-1]
+    want = mc.tr("Export selected screenshots to PDF ({n})…", n=n_picked)
+    labels = [menu.entrycget(i, "label") if menu.type(i) == "command" else "" for i in range(menu.index("end") + 1)]
+    assert n_picked == 2 and want in labels, (n_picked, labels)
+    pdf_to = os.path.join(os.environ["APPDATA"], "selected.pdf")
+    mc.filedialog.asksaveasfilename = lambda **k: pdf_to
+    menu.invoke(labels.index(want))
+    with open(pdf_to, "rb") as f:
+        n_pages = len(re.findall(rb"/Type\s*/Page(?!s)", f.read()))
+    assert n_pages == 2, n_pages               # one page per selected screenshot
+except Exception as ex:                        # GitHub shows ::error:: lines as annotations (logs need a sign-in)
+    import traceback
+    print("::error::export selected to PDF: " + ascii("".join(traceback.format_exception(ex))).replace("\\n", " | "))
+    raise
+finally:
+    mc.tk.Menu.tk_popup = real_popup
+    mc.filedialog.asksaveasfilename = real_save
+app.select_items([before])
+print("export selected to PDF OK")
 n_items = len(app.items)
 real_grab = mc.ImageGrab.grabclipboard
 mc.ImageGrab.grabclipboard = lambda: Image.new("RGB", (40, 30), "red")
