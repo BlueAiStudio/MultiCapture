@@ -6372,6 +6372,13 @@ class App:
         m.add_command(label=tr("Save all screenshots as PNG files…"), command=self.save_all_png)
         m.add_command(label=tr("Export all screenshots to one PDF…"), command=self.save_all_pdf)
         m.add_command(label=tr("Export board screenshots to PDF…"), command=lambda: self.save_all_pdf(True))
+        picked = self.picked_items()
+        if picked:
+            m.add_command(label=tr("Export selected screenshots to PDF ({n})…", n=len(picked)),
+                          command=lambda: self.save_all_pdf(items=picked))
+        else:
+            m.add_command(label=tr("Export selected screenshots to PDF (Ctrl/Shift + click to select)"),
+                          state="disabled")
         m.add_separator()
         m.add_command(label=tr("Export board as a report (PDF / Word)…"), command=self.export_report)
         m.add_command(label=tr("Copy board measurements as a table (Excel)"), command=self.copy_measure_table)
