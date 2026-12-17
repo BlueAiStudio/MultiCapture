@@ -9,6 +9,7 @@
   - **Save as…** (`Ctrl+Shift+S`, which used to save all screenshots as PNG files; that is still in the menu).
   - **Print…** (`Ctrl+P`): the Windows print dialog (printer, copies, paper, orientation), then the current view on one page, centred and as large as fits (never larger than on screen). Landscape is preselected for wide pictures. **Print all screenshots** prints one per page with its number and date; also on a history card's right-click menu and for several selected screenshots. Plain GDI through ctypes, so no new package.
   - Copy current view (`Ctrl+C`), the user guide, keyboard shortcuts and About moved into this menu, so the top bar has fewer buttons.
+- **Export selected screenshots to PDF** in the File menu: the screenshots selected in the history (Ctrl / Shift + click) go into one PDF, one screenshot per page, as the right-click menu already did. The menu shows how many are selected.
 - **View ▾** is one drop-down button (Single, 2×2, 3×3, 4×4, All; keys 1–5 still work) instead of five buttons.
 - **Pin to screen** moved from `Ctrl+P` to `Ctrl+Shift+P`.
 - **Scrolling capture of grids and tables that jump a lot per wheel notch** (e.g. a 276-row attachment grid in a web ERP stopped after the first screen with "Lost track"): auto-scroll now scrolls back and continues with smaller wheel steps (down to a quarter notch) instead of losing track for good, and it stitches a frame only once the screen has stopped moving, so smooth-scroll animations and rows that are painted a moment late no longer leave blank or torn bands.
