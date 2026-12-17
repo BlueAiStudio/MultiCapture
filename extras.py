@@ -661,6 +661,53 @@ def find_shift(prev, cur):
     return None
 
 
+def _small_gray(img):
+    """Grey copy squeezed to at most 96 columns (rows stay 1:1), for the tolerant match."""
+    g = img.convert("L")
+    if g.width > 120:
+        g = g.crop((0, 0, g.width - max(16, g.width // 40), g.height))
+    return g.resize((min(96, g.width), g.height), Image.BOX)
+
+
+def fuzzy_shift(prev, cur, max_err=3.0):
+    """Like find_shift, for frames whose pixels are not quite the same from one grab to the next
+    (pictures and video thumbnails that the page re-renders, so that no row matches exactly).
+    Tries every shift and keeps the one where the overlap differs least on average (0..255 scale).
+    Returns (d, lo, hi) with d >= 0 (0 = did not move), or None."""
+    a, b = _small_gray(prev), _small_gray(cur)
+    n = min(a.height, b.height)
+    w = a.width
+    # Fixed rows at the top / bottom (header, footer): nearly the same in both frames
+    rows = ImageChops.difference(a.crop((0, 0, w, n)), b.crop((0, 0, w, n))).resize((1, n), Image.BOX).tobytes()
+    lo = 0
+    while lo < n and rows[lo] <= 1:
+        lo += 1
+    if lo == n:
+        return 0, 0, n
+    hi = n
+    while hi > lo and rows[hi - 1] <= 1:
+        hi -= 1
+    m = hi - lo
+    if m < 24:
+        return None
+    best = []
+    for d in range(0, m - max(12, m // 8)):
+        da = a.crop((0, lo + d, w, hi))
+        db = b.crop((0, lo, w, hi - d))
+        diff = ImageChops.difference(da, db).histogram()
+        err = sum(i * c for i, c in enumerate(diff)) / (w * (m - d))
+        best.append((err, d))
+    best.sort()
+    err, d = best[0]
+    if err > max_err:
+        return None
+    # A plain page (blank, or the same row over and over) matches at many shifts: refuse to guess
+    others = [e for e, dd in best[1:] if abs(dd - d) > 3]
+    if others and others[0] < max(0.5, 2 * err):
+        return None
+    return d, lo, hi
+
+
 def moving_span(a, b, pad=8):
     """(x0, x1) of the columns that changed between two frames, or None if nothing changed.
     Used to find the one panel that scrolls when the region also covers parts that stay still
@@ -695,7 +742,7 @@ class Stitcher:
             if span is None:
                 return "same"
             x0, x1 = span
-            if not 60 <= x1 - x0 < 0.9 * img.width:
+            if not 60 <= x1 - x0 < 0.75 * img.width:    # most of the width: take all (a column may change little)
                 x0, x1 = 0, img.width
             # Only an inner panel moves: keep just that panel. Decided at the first real scroll, so an
             # animation that plays before anything scrolls (a carousel, a logo strip) cannot pick the panel.
@@ -703,7 +750,7 @@ class Stitcher:
             if x1 - x0 != img.width:
                 img = img.crop((x0, 0, x1, img.height))
             last_sig, sig = row_sigs(last), row_sigs(img)
-            r = find_shift(last_sig, sig)
+            r = find_shift(last_sig, sig) or fuzzy_shift(last, img)
             if r is None:
                 return "lost"
             if r[0] == 0:
@@ -718,7 +765,7 @@ class Stitcher:
             if self.x1 - self.x0 != img.width:
                 img = img.crop((self.x0, 0, self.x1, img.height))
             sig = row_sigs(img)
-            r = find_shift(self.last_sig, sig)
+            r = find_shift(self.last_sig, sig) or fuzzy_shift(self.last, img)
             if r is None:
                 return "lost"
         d, lo, hi = r
@@ -756,7 +803,7 @@ class Stitcher:
         """True if img shows content from above the last frame (the region was scrolled back too far)."""
         if self.x1 - self.x0 != img.width:
             img = img.crop((self.x0, 0, self.x1, img.height))
-        r = find_shift(row_sigs(img), self.last_sig)
+        r = find_shift(row_sigs(img), self.last_sig) or fuzzy_shift(img, self.last)
         return bool(r and r[0] > 0)
 
     def result(self):
