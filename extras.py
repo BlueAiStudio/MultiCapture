@@ -810,7 +810,9 @@ class ScrollCapture:
         if self.closed:
             return
         try:
-            self.stitch = Stitcher(grab_box(self.box))
+            first = grab_box(self.box)
+            self.stitch = Stitcher(first)
+            self._debug(first, "first")
         except Exception as ex:
             self._close()
             self.on_done(None, str(ex))
@@ -855,6 +857,7 @@ class ScrollCapture:
             self._loop()
             return
         self.bar.set(tr("Scrolling more slowly…"))
+        self._debug(None, f"back_up by {self.sent} notches")
         if self.sent:
             send_wheel(self.box, -self.sent)
         self.notches = max(self.MIN_NOTCH, 1 if self.notches > 1 else self.notches / 2)
@@ -891,6 +894,7 @@ class ScrollCapture:
             r = self.stitch.add(img)
         except Exception:
             r = "lost"
+        self._debug(img, r)
         h = self.stitch.height
         if r == "full":
             self.finish()
@@ -930,6 +934,24 @@ class ScrollCapture:
             self.moved = True
             self.bar.set(tr("{h} px  ·  scroll down (by hand or Auto-scroll)  ·  Esc = done", h=h))
         self._loop()
+
+    def _debug(self, img, r):
+        """With the MULTICAPTURE_SCROLL_DEBUG environment variable set to a folder, saves every frame
+        that was stitched (or not) and a log line, to find out why a window loses track."""
+        folder = os.environ.get("MULTICAPTURE_SCROLL_DEBUG")
+        if not folder:
+            return
+        try:
+            os.makedirs(folder, exist_ok=True)
+            self.dbg_n = getattr(self, "dbg_n", 0) + 1
+            if img is not None:
+                img.save(os.path.join(folder, f"{self.dbg_n:04d}_{r}.png"))
+            with open(os.path.join(folder, "log.txt"), "a", encoding="utf-8") as f:
+                f.write(f"{self.dbg_n:04d} {time.strftime('%H:%M:%S')} r={r} auto={self.auto} notches={self.notches} "
+                        f"sent={self.sent} lost={self.lost} same={self.same} unsettled={self.unsettled} "
+                        f"span=({self.stitch.x0},{self.stitch.x1}) height={self.stitch.height} box={self.box}\n")
+        except Exception:
+            pass
 
     def _close(self):
         self.closed = True
