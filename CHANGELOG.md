@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 - **File menu** (the top bar's Save button is now **File ▾**), with the usual commands and shortcuts:
   - **Open pictures…** (`Ctrl+O`): picture files open as screenshots (one file on its own; several can go on the board, alone, or on top of the current screenshot).
@@ -13,6 +13,7 @@
 - **View ▾** is one drop-down button (Single, 2×2, 3×3, 4×4, All; keys 1–5 still work) instead of five buttons.
 - **Pin to screen** moved from `Ctrl+P` to `Ctrl+Shift+P`.
 - **Scrolling capture of grids and tables that jump a lot per wheel notch** (e.g. a 276-row attachment grid in a web ERP stopped after the first screen with "Lost track"): auto-scroll now scrolls back and continues with smaller wheel steps (down to a quarter notch) instead of losing track for good, and it stitches a frame only once the screen has stopped moving, so smooth-scroll animations and rows that are painted a moment late no longer leave blank or torn bands.
+- **Scrolling capture of pages with pictures or video thumbnails** that the page redraws a little differently each time (invisible, but no row matched exactly any more): a tolerant match takes over when the exact one fails, so these pages no longer "lose track", and auto-scroll can carry on after it scrolled back. A region that is mostly a scrolling list is no longer cut down to the part that changed in the first step (the right column of a two-column list was cut off).
 
 ## 1.5.2
 

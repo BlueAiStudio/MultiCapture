@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageChops, ImageDraw  # noqa: E402
 
 try:
     import tkinter  # noqa: F401
@@ -241,8 +241,16 @@ class AutoScrollSimTest(unittest.TestCase):
     """Runs ScrollCapture against a simulated window: a clock, a wheel that moves the content by a set
     amount per notch (optionally with a scroll animation), and rows that are painted a moment late."""
 
-    def simulate(self, per_notch, anim=0, lazy=0, view_h=400):
+    def simulate(self, per_notch, anim=0, lazy=0, view_h=400, noise=False):
         doc = page(h=2600, seed=7)
+        if noise:   # picture blocks that the page re-renders slightly differently on every grab
+            d = ImageDraw.Draw(doc)
+            rnd = random.Random(3)
+            for y in range(20, doc.height - 160, 200):
+                d.rectangle((12, y, 130, y + 150), fill=(rnd.randint(60, 200), 90, 140))
+                for k in range(0, 150, 9):
+                    d.line((12, y + k, 130, y + k + 20), fill=(rnd.randint(0, 255),) * 3, width=3)
+        grab_n = [0]
         max_top = doc.height - view_h
         clock = {"t": 0, "q": [], "n": 0}
         st = {"p0": 0, "p1": 0, "t0": -10 ** 6, "seen": (0, view_h)}
@@ -266,6 +274,16 @@ class AutoScrollSimTest(unittest.TestCase):
         def grab(box):
             p = pos(clock["t"])
             img = doc.crop((0, p, doc.width, p + view_h))
+            if noise:
+                grab_n[0] += 1
+                rnd = random.Random(grab_n[0])
+                px = img.load()
+                for y in range(view_h):
+                    if (y + p) % 200 >= 20 and (y + p) % 200 < 170:
+                        for x in range(12, 131, 2):
+                            v = px[x, y]
+                            e = rnd.choice((-6, 0, 6))
+                            px[x, y] = tuple(max(0, min(255, c + e)) for c in v)
             if lazy and clock["t"] < st["t0"] + anim + lazy and p + view_h > st["seen"][1]:
                 img.paste((255, 255, 255), (0, max(0, st["seen"][1] - p), doc.width, view_h))
             return img
@@ -298,7 +316,11 @@ class AutoScrollSimTest(unittest.TestCase):
         img = out.get("img")
         self.assertIsNotNone(img)
         self.assertEqual(img.size, doc.size)
-        self.assertEqual(img.tobytes(), doc.tobytes())
+        if noise:
+            hist = ImageChops.difference(img.convert("L"), doc.convert("L")).histogram()
+            self.assertLess(sum(hist[12:]), 50)
+        else:
+            self.assertEqual(img.tobytes(), doc.tobytes())
 
     def test_small_steps(self):
         self.simulate(per_notch=60)
@@ -313,6 +335,15 @@ class AutoScrollSimTest(unittest.TestCase):
     def test_animation_and_late_paint(self):
         # Rows painted after the scroll ends must not end up blank in the result.
         self.simulate(per_notch=90, anim=500, lazy=150)
+
+
+    def test_rerendered_pictures(self):
+        # Thumbnails whose pixels change a little on every grab: no row matches exactly any more.
+        self.simulate(per_notch=100, noise=True)
+
+    def test_rerendered_pictures_big_jump(self):
+        # ... and the back-up after a jump must land on "same", not "lost".
+        self.simulate(per_notch=500, noise=True)
 
 
 class OcrTextTest(unittest.TestCase):
