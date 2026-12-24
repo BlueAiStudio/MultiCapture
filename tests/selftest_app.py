@@ -62,9 +62,14 @@ print("random theme OK")
 
 img = Image.new("RGB", (640, 200), "white")
 ImageDraw.Draw(img).rectangle((20, 20, 300, 80), fill="black")
+app.set_view("Single")
+app._capture_done(None, None)
+assert app.tool.get() == "select", "a cancelled capture does not pick the pen"
 app._capture_done(img, None)
 pump(0.3)
 assert app.sel is not None
+assert app.tool.get() == "pen", "the first single capture is ready to draw on"
+app.set_tool("select")
 
 # pseudo-3D: rectangle -> box, with a pocket, and back
 box = app._new_obj("rect", box=[40, 40, 160, 120])
@@ -609,6 +614,45 @@ app.on_release(at(50, 60))
 rows = app.measure_rows(it)
 assert rows and rows[-1][0] == mc.tr("Distance") and rows[-1][2] == "mm", rows
 print("calibration OK", ascii(rows[-1]))   # ascii: the CI console is cp1252
+
+# the first single capture picks the pen (checked at the top), later ones and view switches keep the tool
+app.set_view("Single")
+ask_delete, mc.messagebox.askyesno = mc.messagebox.askyesno, lambda *a, **k: True
+app._first_capture = True
+app.set_tool("select")
+app._capture_done(img, None)
+pump(0.3)
+app.on_press(at(100, 120))
+app.on_drag(at(200, 150))
+app.on_release(at(200, 150))
+assert app.sel["objs"][-1]["type"] == "pen", "drawing needs no click on a tool first"
+app.undo()
+app.delete_many([app.sel])
+for tool in ("rect", "select"):
+    app.set_tool(tool)
+    app._capture_done(img, None)
+    assert app.tool.get() == tool, "later captures keep the current tool"
+    app.delete_many([app.sel])
+app.set_tool("arrow")
+app.set_view("2×2")
+assert app.tool.get() == "select"
+app.set_view("Single")
+assert app.tool.get() == "arrow", "back from the grid with the same tool"
+app.set_view("2×2")
+app.set_tool("select")
+app.set_view("Single")
+assert app.tool.get() == "select", "Select picked in the grid stays"
+for first_tool, on, want in (("rect", True, "rect"), ("select", False, "select")):
+    app._first_capture = True
+    app.set_tool(first_tool)
+    app.pen_after.set(on)
+    app._capture_done(img, None)
+    assert app.tool.get() == want
+    app.delete_many([app.sel])
+app.pen_after.set(True)
+app.set_tool("select")
+mc.messagebox.askyesno = ask_delete
+print("pen after the first capture OK")
 
 root.state("zoomed")              # a maximized window stays maximized after a capture
 pump(0.3)

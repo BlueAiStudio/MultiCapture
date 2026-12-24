@@ -286,6 +286,7 @@ TR = {
     "Export board screenshots to PDF…": ("Exporter la planche en PDF…", "拼图中的截图导出为 PDF…"),
     "Export selected screenshots to PDF ({n})…": ("Exporter les captures sélectionnées en PDF ({n})…", "选中的截图导出为 PDF（{n} 张）…"),
     "Export selected screenshots to PDF (Ctrl/Shift + click to select)": ("Exporter les captures sélectionnées en PDF (Ctrl/Maj + clic pour sélectionner)", "选中的截图导出为 PDF（按住 Ctrl/Shift 点击来选择）"),
+    "Pick the pen after the first capture (Single view)": ("Activer le stylo après la première capture (vue Unique)", "首次截图后自动选中画笔（单张视图）"),
     "Auto-copy current view to clipboard": ("Copier automatiquement la vue dans le presse-papiers", "自动复制当前视图到剪贴板"),
     "Auto-save PNG files to folder": ("Enregistrer automatiquement en PNG dans un dossier", "自动保存 PNG 到文件夹"),
     "Choose auto-save folder…": ("Choisir le dossier d'enregistrement…", "选择自动保存文件夹…"),

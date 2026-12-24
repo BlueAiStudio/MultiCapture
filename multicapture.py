@@ -235,7 +235,7 @@ TOOL_NAMES = {"select": "Select", "pen": "Pen", "highlight": "Highlighter", "lin
               "picker": "Colour picker", "crop": "Crop", "table": "Table", "image": "Picture"}
 
 DEFAULT_SETTINGS = {
-    "autocopy": True, "include_notes": True, "autosave": False, "save_dir": DEFAULT_SAVE_DIR,
+    "autocopy": True, "pen_after_capture": True, "include_notes": True, "autosave": False, "save_dir": DEFAULT_SAVE_DIR,
     "keep_history": True, "history_limit": 200, "view": "Single", "color": "#E53935",
     "width": 3, "fill_on": False, "fill_color": "#FFF59D", "fill_alpha": 40,
     "family": "Segoe UI", "fsize": 20, "bold": False, "italic": False, "underline": False,
@@ -2640,6 +2640,8 @@ class App:
         st = self.st
         self.view = tk.StringVar(value=st["view"])
         self.tool = tk.StringVar(value="select")
+        self._first_capture = True      # no single capture taken yet since the start (see _capture_done)
+        self._single_tool = None        # drawing tool to pick again when a grid view goes back to Single
         self.feat = {k: tk.BooleanVar(value=bool(st.get(k))) for k, _ in FEATURES}
         self.pins = []
         mode = st.get("mode")
@@ -2648,6 +2650,7 @@ class App:
         self.mode_var = tk.StringVar(value=tr(mode))
         self.delay_var = tk.StringVar(value=tr(st.get("delay") if st.get("delay") in DELAY_KEYS else "No delay"))
         self.autocopy = tk.BooleanVar(value=st["autocopy"])
+        self.pen_after = tk.BooleanVar(value=st.get("pen_after_capture", True))
         self.include_notes = tk.BooleanVar(value=st["include_notes"])
         self.autosave = tk.BooleanVar(value=st["autosave"])
         self.keep_history = tk.BooleanVar(value=st["keep_history"])
@@ -3599,6 +3602,11 @@ class App:
         if src is not None and src in self.items:
             kw["src"] = src["id"]
         it = self._add_item(img.convert("RGB"), **kw)
+        if self._first_capture and src is None and self.view_n() == 1:
+            # first single capture since the start: ready to draw. Later ones keep whatever tool is in use.
+            self._first_capture = False
+            if self.pen_after.get() and self.tool.get() == "select":
+                self.set_tool("pen")
         self.set_status(tr("Screenshot #{n} added  ({w} × {h})", n=it["num"], w=img.width, h=img.height))
         if self.autocopy.get():
             self.copy_view(auto=True)
@@ -4220,8 +4228,14 @@ class App:
         self.st["view"] = name
         self._refresh_view_btns()
         if self.view_n() != 1 and self.tool.get() != "select":
+            self._single_tool = self.tool.get()     # the grid views can only select
             self.tool.set("select")
             self._tool_changed()
+        elif self.view_n() == 1:
+            back, self._single_tool = self._single_tool, None
+            if back and self.tool.get() == "select":
+                self.tool.set(back)
+                self._tool_changed()
         self.fit = True
         self.bz, self.bcx, self.bcy = 1.0, 0.5, 0.5
         self._update_cards()
@@ -4612,6 +4626,7 @@ class App:
 
     # ===================================================================== tools / panel
     def set_tool(self, key):
+        self._single_tool = None
         self.tool.set(key)
         self._tool_changed()
 
@@ -6775,6 +6790,7 @@ class App:
     def _options_menu(self):
         m = tk.Menu(self.root, tearoff=0, font=UI)
         m.add_checkbutton(label=tr("Auto-copy current view to clipboard"), variable=self.autocopy, command=self._opts_changed)
+        m.add_checkbutton(label=tr("Pick the pen after the first capture (Single view)"), variable=self.pen_after, command=self._opts_changed)
         m.add_checkbutton(label=tr("Include notes when copying / exporting"), variable=self.include_notes, command=self._opts_changed)
         m.add_separator()
         m.add_checkbutton(label=tr("Ask to save when closing"), variable=self.ask_close, command=self._opts_changed)
@@ -6950,7 +6966,8 @@ class App:
         w.bind("<Escape>", lambda e: w.destroy())
 
     def _opts_changed(self):
-        self.st.update(autocopy=self.autocopy.get(), include_notes=self.include_notes.get(),
+        self.st.update(autocopy=self.autocopy.get(), pen_after_capture=self.pen_after.get(),
+                       include_notes=self.include_notes.get(),
                        autosave=self.autosave.get(), keep_history=self.keep_history.get(),
                        ask_on_close=self.ask_close.get(), theme_frame=self.theme_frame.get(),
                        theme_random=self.theme_random.get())

@@ -17,6 +17,7 @@ The built-in Snipping Tool keeps one capture at a time. MultiCapture keeps **all
 - **Nothing is overwritten**: every capture goes into the history panel (and survives a restart).
 - **Board views**: Single / 2×2 / 3×3 / 4×4 / All. Drag cells to reorder them.
 - **Drag pictures in** from Explorer or a web browser. Choose to merge them with the other screenshots (board), open them on their own, or **float them on top of the current screenshot** as a movable, resizable picture (border, opacity) that is merged into it when copying or saving.
+- **Draw right away**: in the Single view the pen is ready as soon as the first capture is taken, then your current tool is kept (can be switched off in Options).
 - **Auto-copy**: the current view (single image or whole grid) is put on the clipboard and pastes straight into Outlook, Word, Excel or Teams.
 - **Editable annotations**: pen, highlighter, line, arrow, rectangle, ellipse, numbered markers, stamps, blur and callouts. Everything stays movable and editable.
 - **Word-like text boxes**: font, size, bold / italic / underline, colour, background, border and alignment, with a ✥ grip to move them.
