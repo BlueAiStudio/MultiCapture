@@ -38,7 +38,7 @@ import tkinter.font as tkfont
 import uuid
 import weakref
 from datetime import datetime
-from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
+from tkinter import colorchooser, filedialog, messagebox, ttk
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageGrab, ImageTk
 
@@ -63,7 +63,7 @@ REC_FPS = [5, 10, 15]
 DELAY_KEYS = ["No delay", "3 s", "5 s", "10 s"]
 
 APP_NAME = "MultiCapture"
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 # Full-size screenshots kept in RAM at once; older ones are reloaded from the session folder on demand.
 MAX_LOADED = 16
 THUMB_NOW = 12_000_000      # pixels: thumbnails of larger screenshots are made in the background
@@ -1859,6 +1859,51 @@ class ScaleDialog(tk.Toplevel):
         self.destroy()
 
 
+class AskDialog(tk.Toplevel):
+    """Asks for one line of text, or for a whole number from lo to hi, in the colours of the theme
+    (tkinter's own simpledialog keeps grey buttons, on which the text of a dark theme cannot be read)."""
+
+    def __init__(self, master, title, prompt, value="", lo=None, hi=None):
+        super().__init__(master)
+        self.title(title)
+        self.configure(bg=PANEL, padx=18, pady=14)
+        self.resizable(False, False)
+        self.transient(master)
+        self.result, self.lo, self.hi = None, lo, hi
+        tk.Label(self, text=prompt, bg=PANEL, fg=TEXT, font=UI, justify="left").pack(anchor="w")
+        self.val = tk.StringVar(value=str(value))
+        e = ttk.Entry(self, textvariable=self.val, width=14 if lo is not None else 40)
+        e.pack(anchor="w", pady=(8, 0))
+        bf = tk.Frame(self, bg=PANEL)
+        bf.pack(anchor="e", pady=(14, 0))
+        ttk.Button(bf, text=tr("Cancel"), command=self.destroy).pack(side="right")
+        ttk.Button(bf, text=tr("OK"), command=self.ok).pack(side="right", padx=6)
+        self.bind("<Return>", lambda ev: self.ok())
+        self.bind("<Escape>", lambda ev: self.destroy())
+        e.focus_set()
+        e.select_range(0, "end")
+        self.update_idletasks()
+        x = master.winfo_rootx() + master.winfo_width() // 2 - self.winfo_width() // 2
+        y = master.winfo_rooty() + master.winfo_height() // 3
+        self.geometry(f"+{x}+{y}")
+        self.grab_set()
+        self.wait_window()
+
+    def ok(self):
+        v = self.val.get()
+        if self.lo is not None:
+            try:
+                v = int(v.strip().rstrip("%"))
+                if not self.lo <= v <= self.hi:
+                    raise ValueError
+            except ValueError:
+                messagebox.showwarning(self.title(), tr("Please enter a whole number from {a} to {b}.", a=self.lo, b=self.hi),
+                                       parent=self)
+                return
+        self.result = v
+        self.destroy()
+
+
 class BlankDialog(tk.Toplevel):
     """Size and background colour of a new blank canvas."""
 
@@ -2447,8 +2492,7 @@ class ThemeDialog(tk.Toplevel):
         if not r or not r["local"]:
             return
         base = r["theme"]
-        name = simpledialog.askstring(tr("New theme"), tr("Name of your theme:"), parent=self,
-                                      initialvalue=tr("My theme"))
+        name = AskDialog(self, tr("New theme"), tr("Name of your theme:"), tr("My theme")).result
         if not name or not name.strip():
             return
         try:
@@ -2667,9 +2711,13 @@ class App:
             style.map("TCombobox", fieldbackground=[("readonly", FIELD[0])], foreground=[("readonly", TEXT)],
                       selectbackground=[("readonly", FIELD[0])], selectforeground=[("readonly", TEXT)])
             style.map("TSpinbox", fieldbackground=[("!disabled", FIELD[0])])
+            style.configure("TButton", background=BTN)
+            style.map("TButton", background=[("active", BTN_H)], foreground=[("disabled", MUTED)])
             style.configure("Vertical.TScrollbar", lightcolor=BTN_H, darkcolor=BTN_H)
             r = self.root
-            for opt, val in (("*foreground", TEXT), ("*Label.foreground", TEXT), ("*Entry.background", FIELD[0]),
+            for opt, val in (("*foreground", TEXT), ("*Label.foreground", TEXT),
+                             ("*Button.background", BTN), ("*Button.activeBackground", BTN_H),
+                             ("*Button.activeForeground", TEXT), ("*Entry.background", FIELD[0]),
                              ("*Entry.insertBackground", TEXT), ("*Listbox.background", FIELD[0]),
                              ("*Listbox.foreground", TEXT), ("*Listbox.selectBackground", ACCENT_L),
                              ("*Listbox.selectForeground", TEXT), ("*Text.background", NOTES_BG),
@@ -5283,8 +5331,7 @@ class App:
         if not it:
             return
         W, H = it["size"]
-        v = simpledialog.askinteger(tr("Resize"), tr("New size in % of {w} × {h} px:", w=W, h=H),
-                                    initialvalue=50, minvalue=5, maxvalue=400, parent=self.root)
+        v = AskDialog(self.root, tr("Resize"), tr("New size in % of {w} × {h} px:", w=W, h=H), 50, 5, 400).result
         self._refocus()
         if not v or v == 100:
             return
@@ -6628,8 +6675,8 @@ class App:
         if not items:
             self.set_status(tr("The board is empty"))
             return
-        title = simpledialog.askstring(tr("Board report"), tr("Report title:"), parent=self.root,
-                                       initialvalue=self.st.get("report_title") or tr("Screenshot report"))
+        title = AskDialog(self.root, tr("Board report"), tr("Report title:"),
+                          self.st.get("report_title") or tr("Screenshot report")).result
         if title is None:
             return
         title = title.strip() or tr("Screenshot report")

@@ -18,6 +18,7 @@ with open(os.path.join(os.environ["APPDATA"], "MultiCapture", "settings.json"), 
                "theme": "night"}, f)
 
 import tkinter as tk  # noqa: E402
+from tkinter import ttk  # noqa: E402
 
 from PIL import Image, ImageDraw  # noqa: E402
 
@@ -264,6 +265,63 @@ pump(0.2)
 p.close()
 assert not app.pins
 print("pin OK")
+
+def contrast(w):
+    """Difference in brightness between the text and the background of a widget (0-255)."""
+    if isinstance(w, ttk.Widget):
+        st, name = ttk.Style(), w.cget("style") or w.winfo_class()
+        fg, bg = st.lookup(name, "foreground"), st.lookup(name, "fieldbackground" if name == "TEntry" else "background")
+    else:
+        fg, bg = w.cget("fg"), w.cget("bg")
+    lum = [sum(k * v / 256 for k, v in zip((0.3, 0.59, 0.11), w.winfo_rgb(c))) for c in (fg, bg)]
+    return abs(lum[0] - lum[1])
+
+
+def unreadable(top):
+    bad, todo = [], [top]
+    while todo:
+        w = todo.pop()
+        todo += w.winfo_children()
+        if "text" in w.keys() and not str(w.cget("text")).strip():
+            continue                            # a colour swatch or a picture
+        if w.winfo_class() in ("Label", "Button", "Entry", "Text", "Checkbutton", "Radiobutton", "TButton", "TEntry",
+                               "TLabel", "TCheckbutton", "TRadiobutton") and contrast(w) < 60:
+            bad.append((w.winfo_class(), w.cget("text") if "text" in w.keys() else "", round(contrast(w))))
+    return bad
+
+
+def check_dialog(make, name):
+    """Opens a (modal) dialog, checks that its texts can be read on this dark theme, closes it."""
+    got = []
+
+    def look():
+        tops = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel) and w.winfo_viewable()]
+        got.append(unreadable(tops[-1]) if tops else "not open")
+        if tops:
+            tops[-1].destroy()
+    root.after(600, look)
+    make()
+    pump(0.8)
+    assert got == [[]], (name, ascii(got))
+
+
+check_dialog(lambda: mc.AskDialog(root, "t", "prompt", "value"), "ask")
+check_dialog(lambda: mc.ScaleDialog(root, "t", "prompt"), "scale")
+check_dialog(lambda: mc.BlankDialog(root, 100, 100, "#FFFFFF"), "blank")
+check_dialog(lambda: mc.CloseDialog(root, 2, app.st, "All"), "close")
+check_dialog(lambda: mc.DropDialog(root, [("a", img.convert("RGBA"))], True, "#1"), "drop")
+check_dialog(lambda: mc.ThemeDialog(app), "themes")
+check_dialog(lambda: extras.OcrDialog(root, img), "ocr")
+check_dialog(app.show_guide, "guide")
+check_dialog(lambda: mc.BusyDialog(root, "Saving"), "busy")
+real_wait, tk.Toplevel.wait_window = tk.Toplevel.wait_window, lambda self, w=None: None
+a = mc.AskDialog(root, "t", "size", 50, 5, 400)
+a.ok()
+b = mc.AskDialog(root, "t", "title", "x y")
+b.ok()
+tk.Toplevel.wait_window = real_wait
+assert (a.result, b.result) == (50, "x y"), (a.result, b.result)
+print("dialogs readable on a dark theme OK")
 
 d = extras.OcrDialog(root, img)
 t0 = time.time()

@@ -498,7 +498,7 @@ class OcrDialog:
         w.transient(master)
         top = tk.Frame(w, bg="white")
         top.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(top, text=tr("Language"), bg="white", font=UI).pack(side="left")
+        tk.Label(top, text=tr("Language"), bg="white", fg="#111827", font=UI).pack(side="left")
         self.auto = tr("Auto")
         self.lang_var = tk.StringVar(value=lang or self.auto)
         self.lang_cb = ttk.Combobox(top, textvariable=self.lang_var, state="readonly", width=14,

@@ -243,6 +243,7 @@ TR = {
     "Save failed": ("Échec de l'enregistrement", "保存失败"),
     "{n} screenshots saved to {d}": ("{n} captures enregistrées dans {d}", "已将 {n} 张截图保存到 {d}"),
     "PDF with {n} page(s) saved: {p}": ("PDF de {n} page(s) enregistré : {p}", "已保存 {n} 页 PDF：{p}"),
+    "Please enter a whole number from {a} to {b}.": ("Entrez un nombre entier de {a} à {b}.", "请输入 {a} 到 {b} 之间的整数。"),
     "Saving": ("Enregistrement", "正在保存"),
     "Saving PNG files": ("Enregistrement des fichiers PNG", "正在保存 PNG 文件"),
     "Exporting to PDF": ("Export en PDF", "正在导出 PDF"),
