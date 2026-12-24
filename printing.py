@@ -127,13 +127,11 @@ def _set_orientation(k32, hdevmode, orient):
         k32.GlobalUnlock(hdevmode)
 
 
-def print_images(images, title, owner=0):
-    """Shows the Windows print dialog, then prints each picture on its own page.
-    Returns the number of pages sent, or 0 when the user cancelled. Raises OSError on a printer error."""
+def ask_printer(sizes, owner=0):
+    """Shows the Windows print dialog. sizes: of the pictures, to preselect the paper orientation.
+    Returns a PrintJob, or None when the user cancelled. Raises OSError on a printer error."""
     if not available():
         raise OSError("Printing is only available on Windows")
-    if not images:
-        return 0
     comdlg, gdi, k32 = _api()
     pd = _PRINTDLGW()
     pd.lStructSize = ctypes.sizeof(_PRINTDLGW)
@@ -141,54 +139,68 @@ def print_images(images, title, owner=0):
     pd.Flags = PD_RETURNDEFAULT
     pd.nCopies = 1
     if comdlg.PrintDlgW(ctypes.byref(pd)) and pd.hDevMode:   # the default printer: preset the orientation
-        _set_orientation(k32, pd.hDevMode, page_orientation([im.size for im in images]))
+        _set_orientation(k32, pd.hDevMode, page_orientation(sizes))
     pd.Flags = PD_RETURNDC | PD_NOSELECTION | PD_NOPAGENUMS | PD_USEDEVMODECOPIESANDCOLLATE
     pd.hDC = None
-    hdc = None
     try:
         if not comdlg.PrintDlgW(ctypes.byref(pd)):
             err = comdlg.CommDlgExtendedError()
             if err:
                 raise OSError(f"Print dialog error 0x{err:X}")
-            return 0
-        hdc = pd.hDC
-        if not hdc:
+            return None
+        if not pd.hDC:
             raise OSError("The printer could not be opened")
-        cap = lambda i: gdi.GetDeviceCaps(hdc, i)
-        area = printable_area(cap(HORZRES), cap(VERTRES), cap(PHYSICALWIDTH), cap(PHYSICALHEIGHT),
-                              cap(PHYSICALOFFSETX), cap(PHYSICALOFFSETY), cap(LOGPIXELSX), cap(LOGPIXELSY))
-        dpi = cap(LOGPIXELSX) or 300
-        di = _DOCINFOW(ctypes.sizeof(_DOCINFOW), title, None, None, 0)
-        if gdi.StartDocW(hdc, ctypes.byref(di)) <= 0:
-            raise OSError("The printer refused the document")
-        pages = 0
-        try:
-            for im in images:
-                if gdi.StartPage(hdc) <= 0:
-                    raise OSError("The printer refused a page")
-                gdi.SetStretchBltMode(hdc, HALFTONE)
-                gdi.SetBrushOrgEx(hdc, 0, 0, None)
-                bits, _ = dib_bits(im)
-                bmi = _BITMAPINFOHEADER(ctypes.sizeof(_BITMAPINFOHEADER), im.width, im.height, 1, 24, 0,
-                                        len(bits), 0, 0, 0, 0)
-                x, y, w, h = fit_rect(im.width, im.height, area, dpi)
-                if gdi.StretchDIBits(hdc, x, y, w, h, 0, 0, im.width, im.height, bits, ctypes.byref(bmi),
-                                     DIB_RGB_COLORS, SRCCOPY) == 0:
-                    raise OSError("The picture could not be sent to the printer")
-                if gdi.EndPage(hdc) <= 0:
-                    raise OSError("The printer refused a page")
-                pages += 1
-        except Exception:
-            gdi.AbortDoc(hdc)
-            raise
-        gdi.EndDoc(hdc)
-        return pages
+        return PrintJob(pd.hDC)
     finally:
-        if hdc:
-            gdi.DeleteDC(hdc)
         for h in (pd.hDevMode, pd.hDevNames):
             if h:
                 k32.GlobalFree(h)
+
+
+class PrintJob:
+    """An opened printer. send() can run in any thread, so a slow printer does not hold up the window."""
+
+    def __init__(self, hdc):
+        self.hdc = hdc
+
+    def send(self, images, title, progress=None):
+        """Prints each picture on its own page and closes the printer. Returns the number of pages."""
+        _, gdi, _ = _api()
+        hdc = self.hdc
+        try:
+            cap = lambda i: gdi.GetDeviceCaps(hdc, i)
+            area = printable_area(cap(HORZRES), cap(VERTRES), cap(PHYSICALWIDTH), cap(PHYSICALHEIGHT),
+                                  cap(PHYSICALOFFSETX), cap(PHYSICALOFFSETY), cap(LOGPIXELSX), cap(LOGPIXELSY))
+            dpi = cap(LOGPIXELSX) or 300
+            di = _DOCINFOW(ctypes.sizeof(_DOCINFOW), title, None, None, 0)
+            if gdi.StartDocW(hdc, ctypes.byref(di)) <= 0:
+                raise OSError("The printer refused the document")
+            pages = 0
+            try:
+                for im in images:
+                    if progress:
+                        progress(pages + 1)
+                    if gdi.StartPage(hdc) <= 0:
+                        raise OSError("The printer refused a page")
+                    gdi.SetStretchBltMode(hdc, HALFTONE)
+                    gdi.SetBrushOrgEx(hdc, 0, 0, None)
+                    bits, _ = dib_bits(im)
+                    bmi = _BITMAPINFOHEADER(ctypes.sizeof(_BITMAPINFOHEADER), im.width, im.height, 1, 24, 0,
+                                            len(bits), 0, 0, 0, 0)
+                    x, y, w, h = fit_rect(im.width, im.height, area, dpi)
+                    if gdi.StretchDIBits(hdc, x, y, w, h, 0, 0, im.width, im.height, bits, ctypes.byref(bmi),
+                                         DIB_RGB_COLORS, SRCCOPY) == 0:
+                        raise OSError("The picture could not be sent to the printer")
+                    if gdi.EndPage(hdc) <= 0:
+                        raise OSError("The printer refused a page")
+                    pages += 1
+            except Exception:
+                gdi.AbortDoc(hdc)
+                raise
+            gdi.EndDoc(hdc)
+            return pages
+        finally:
+            gdi.DeleteDC(hdc)
 
 
 def flatten(img):

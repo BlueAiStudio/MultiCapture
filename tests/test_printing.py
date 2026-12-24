@@ -71,7 +71,7 @@ class Bits(unittest.TestCase):
     def test_not_windows(self):
         if not printing.available():
             with self.assertRaises(OSError):
-                printing.print_images([Image.new("RGB", (2, 2))], "x")
+                printing.ask_printer([(2, 2)])
 
 
 if __name__ == "__main__":

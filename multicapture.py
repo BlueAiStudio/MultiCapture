@@ -21,6 +21,7 @@ MultiCapture  -  multi-screenshot board for Windows
 """
 import copy
 import ctypes
+import hashlib
 import ctypes.wintypes as wt
 import io
 import json
@@ -35,11 +36,13 @@ import time
 import tkinter as tk
 import tkinter.font as tkfont
 import uuid
+import weakref
 from datetime import datetime
 from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageGrab, ImageTk
 
+import background
 import compare
 import dropin
 import extras
@@ -63,6 +66,7 @@ APP_NAME = "MultiCapture"
 VERSION = "1.6.0"
 # Full-size screenshots kept in RAM at once; older ones are reloaded from the session folder on demand.
 MAX_LOADED = 16
+THUMB_NOW = 12_000_000      # pixels: thumbnails of larger screenshots are made in the background
 HISTORY_LIMITS = (20, 50, 100, 200, 500, 0)   # 0 = unlimited
 
 # --------------------------------------------------------------------------- DPI
@@ -118,6 +122,7 @@ if not os.path.exists(APPDATA) and os.path.isdir(_OLD_APPDATA):
         APPDATA = _OLD_APPDATA
 SESSION_DIR = os.path.join(APPDATA, "session")
 SETTINGS_FILE = os.path.join(APPDATA, "settings.json")
+HANG_LOG = os.path.join(APPDATA, "freezes.log")      # see background.HangWatch
 DEFAULT_SAVE_DIR = os.path.join(os.path.expanduser("~"), "Pictures", "MultiCapture")
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 FONTS_DIR = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
@@ -977,7 +982,13 @@ def d_image(img, o, s, tf, sc):
 
 # --------------------------------------------------------------------------- tables
 TABLE_MAX = 30          # rows / columns
-SKIP_CELL = [None]      # (object id, row, col) of the cell being typed in: its text is drawn by the editor
+class _SkipCell(threading.local):
+    """(object id, row, col) of the cell being typed in: its text is drawn by the editor. Per thread, so an
+    export running in the background still draws it."""
+    cell = None
+
+
+SKIP_CELL = _SkipCell()
 
 
 def new_table_cells(rows, cols):
@@ -1148,7 +1159,7 @@ def d_table(img, o, s, tf, sc):
         blend_draw(img, (cx[0], cy[0], cx[-1], cy[1]),
                    lambda d, a, b: d.rectangle((cx[0] - a, cy[0] - b, cx[-1] - a, cy[1] - b), fill=col))
     d = ImageDraw.Draw(img)
-    skip = SKIP_CELL[0]
+    skip = SKIP_CELL.cell
     al = o.get("align", "left")
     for r, row in enumerate(o["cells"]):
         for c, txt in enumerate(row):
@@ -1386,23 +1397,87 @@ def grid_shape(n):
     return cols, max(1, math.ceil(n / cols))
 
 
-def compose_grid(images, gap=12, max_cell=1000, bg="#FFFFFF"):
-    cols, rows = grid_shape(len(images))
-    cw = min(max_cell, max(i.width for i in images))
-    ch = min(max_cell, max(i.height for i in images))
-    out = Image.new("RGB", (cols * cw + (cols + 1) * gap, rows * ch + (rows + 1) * gap), bg)
-    d = ImageDraw.Draw(out)
-    for k, im in enumerate(images):
-        r, c = divmod(k, cols)
+def compose_grid(images, gap=12, max_cell=1000, bg="#FFFFFF", max_w=None):
+    """`images` may be a generator when the widest width is given: then only the reduced cells are kept in
+    memory, not every full-size screenshot of the board."""
+    if max_w is None:
+        images = list(images)
+        max_w = max(i.width for i in images)
+    cw, ch = min(max_cell, max_w), 1
+    cells = []
+    for im in images:
+        ch = max(ch, min(max_cell, im.height))
         t = im.convert("RGB")
-        s = min(cw / t.width, ch / t.height, 1.0)
+        s = min(cw / t.width, max_cell / t.height, 1.0)
         if s < 1:
             t = t.resize((max(1, int(t.width * s)), max(1, int(t.height * s))), Image.LANCZOS)
+        cells.append(t)
+    cols, rows = grid_shape(len(cells))
+    out = Image.new("RGB", (cols * cw + (cols + 1) * gap, rows * ch + (rows + 1) * gap), bg)
+    d = ImageDraw.Draw(out)
+    for k, t in enumerate(cells):
+        r, c = divmod(k, cols)
         x = gap + c * (cw + gap) + (cw - t.width) // 2
         y = gap + r * (ch + gap) + (ch - t.height) // 2
         out.paste(t, (x, y))
         d.rectangle((x - 1, y - 1, x + t.width, y + t.height), outline="#D0D5DD")
     return out
+
+
+def zoom_box(size, z, cx, cy):
+    """The part of a picture that a board zoomed z times shows, centred on (cx, cy) (0..1)."""
+    w, h = size[0] / z, size[1] / z
+    left, top = cx * size[0] - w / 2, cy * size[1] - h / 2
+    return left, top, left + w, top + h
+
+
+def cell_image(img, tw, th, src=None):
+    """The picture (or its part src) as large as fits in a board cell."""
+    sw, sh = (src[2] - src[0], src[3] - src[1]) if src else img.size
+    sc = min(tw / sw, th / sh, 64.0 if src else 1.0)
+    size = (max(1, int(sw * sc)), max(1, int(sh * sc)))
+    return img.resize(size, Image.LANCZOS if sc < 1 else (Image.NEAREST if sc >= 3 else Image.BICUBIC), box=src)
+
+
+def draw_final(img, objs, sc):
+    img = img.convert("RGBA")
+    draw_objects(img, objs, 1.0, 0, 0, sc)
+    return img.convert("RGB")
+
+
+class Shot:
+    """One screenshot as it is right now, for a background task: the task never looks at the live item,
+    which the user may go on editing (or delete) meanwhile."""
+
+    def __init__(self, it, sc, notes=""):
+        self.it, self.rev = it, (it.get("_rev", 0), it.get("_nrev", 0))
+        self.orig, self.done = it.get("orig"), it.get("_final")
+        self.path = os.path.join(SESSION_DIR, it["id"] + ".png")
+        self.size, self.sc = it["size"], sc
+        self.objs = json.loads(json.dumps(it["objs"])) if self.done is None else []
+        self.notes, self.num, self.time = notes, it["num"], it["time"]
+
+    def image(self):
+        """With the annotations. Not kept, so a long export needs little memory."""
+        if self.done is not None:
+            return self.done
+        img = self.orig
+        if img is None:
+            try:
+                img = background.read_image(self.path)
+            except Exception as ex:   # file removed or damaged outside the app
+                print("reload", self.it["id"], ex)
+                img = Image.new("RGB", self.size, "#D1D5DB")
+        return draw_final(img, self.objs, self.sc)
+
+    def with_notes(self, title=False):
+        img = self.image()
+        if self.notes.strip():
+            img = add_notes_strip(img, self.notes, f"#{self.num}  ·  {self.time:%Y-%m-%d %H:%M}" if title else None)
+        return img
+
+    def width(self):
+        return max(self.size[0], 360 if self.notes.strip() else 0)
 
 
 SAVE_FORMATS = {"PNG": ".png", "JPG": ".jpg", "BMP": ".bmp", "TIFF": ".tif", "WEBP": ".webp", "PDF": ".pdf"}
@@ -1934,6 +2009,28 @@ class CloseDialog(tk.Toplevel):
                        "folder": self.folder.get().strip(), "prefix": self.prefix.get(),
                        "open": self.open_after.get(), "ask": self.ask.get()}
         self.destroy()
+
+
+class BusyDialog(tk.Toplevel):
+    """Shown over the window while the screenshots are saved before closing."""
+
+    def __init__(self, master, label):
+        super().__init__(master, bg=PANEL, padx=28, pady=20)
+        self.label = label
+        self.title(APP_NAME)
+        self.resizable(False, False)
+        self.transient(master)
+        self.lbl = tk.Label(self, text=label + "…", bg=PANEL, fg=TEXT, font=UI, width=30)
+        self.lbl.pack()
+        self.protocol("WM_DELETE_WINDOW", lambda: None)
+        self.update_idletasks()
+        self.geometry(f"+{master.winfo_rootx() + (master.winfo_width() - self.winfo_width()) // 2}"
+                      f"+{master.winfo_rooty() + master.winfo_height() // 3}")
+        self.grab_set()
+
+    def show(self, i, n):
+        if n > 1:
+            self.lbl.configure(text=f"{self.label}…  {i} / {n}")
 
 
 class DropDialog(tk.Toplevel):
@@ -2474,13 +2571,27 @@ class App:
         self._edit_moved = False
         self._gdrag = None
         self._jobs = {}
+        self._blank_thumbs = {}  # empty thumbnails by size, shown until the real one is loaded
         self._loading = False
         self._render_pending = False
         self._last_prop = (None, None, 0)
         self._notes_loading = False
         self.copy_gen = 0
+        self._copy_lock = threading.Lock()   # one picture for the clipboard is made at a time
+        self._running = []       # saves, exports and prints in the background (see _job)
+        self._close_wait = False     # the window closes when they are finished
+        self._closing = False    # saving from the close dialog
+        self._shots = weakref.WeakSet()      # pictures those tasks still have to read (see shot)
+        self._late_deletes = []
         self._tick = 0
         self.q = queue.Queue()
+        self.jobs = background.Worker("jobs")
+        self.loader = background.Loader(self.q.put)
+        try:
+            hwnd = int(root.wm_frame(), 16)
+        except (ValueError, tk.TclError):
+            hwnd = 0
+        self.watch = background.HangWatch(HANG_LOG, hwnd, VERSION)
 
         st = self.st
         self.view = tk.StringVar(value=st["view"])
@@ -3187,8 +3298,7 @@ class App:
         if im is None:
             self._wait_saved(it)
             try:
-                with Image.open(os.path.join(SESSION_DIR, it["id"] + ".png")) as f:
-                    im = f.convert("RGB")
+                im = background.read_image(os.path.join(SESSION_DIR, it["id"] + ".png"))
             except Exception as ex:   # file removed or damaged outside the app
                 print("reload", it["id"], ex)
                 im = Image.new("RGB", it["size"], "#D1D5DB")
@@ -3203,19 +3313,25 @@ class App:
         loaded = [i for i in self.items if i.get("orig") is not None and i.get("on_disk")]
         if len(loaded) <= MAX_LOADED:
             return
-        keep = {id(i) for i in self.board_items()} | {id(self.sel)}
+        board = self.board_items()       # a larger board is drawn in the background, without keeping the pictures
+        keep = {id(i) for i in board if len(board) <= MAX_LOADED} | {id(self.sel)}
         loaded.sort(key=lambda i: i.get("_used", 0))
         for i in loaded[:len(loaded) - MAX_LOADED]:
             if id(i) not in keep:
                 i["orig"] = None
                 i["_final"] = None
-                i["_gkey"] = None
+                if i.get("_gkey") and i["_gkey"][0] != "bg":
+                    i["_gkey"] = None
+
+    def _touch(self, it):
+        """The picture or its annotations changed: forget what was made from them."""
+        it["_rev"] = it.get("_rev", 0) + 1
+        it["_final"] = None
+        it["_gkey"] = None
 
     def final(self, it):
         if it.get("_final") is None:
-            img = self.img_of(it).convert("RGBA")
-            draw_objects(img, it["objs"], 1.0, 0, 0, self.scale_of(it))
-            it["_final"] = img.convert("RGB")
+            it["_final"] = draw_final(self.img_of(it), it["objs"], self.scale_of(it))
         return it["_final"]
 
     def with_notes(self, it, title=False):
@@ -3224,40 +3340,110 @@ class App:
             img = add_notes_strip(img, it["notes"], f"#{it['num']}  ·  {it['time']:%Y-%m-%d %H:%M}" if title else None)
         return img
 
+    # ---- pictures for background tasks. The *_job functions read everything they need from the items and
+    # the settings now (in the window's thread) and return a function that makes the picture later.
+    def shot(self, it, keep=True):
+        s = Shot(it, self.scale_of(it), it["notes"] if self.include_notes.get() else "")
+        if keep and s.orig is None and s.done is None:
+            self._shots.add(s)
+        return s
+
     def board_items(self):
         n = self.view_n()
         if n == 1:
             return [self.sel] if self.sel else []
         return self.board[-n:] if n else list(self.board)
 
-    def view_image(self):
-        n = self.view_n()
-        if n == 1:
-            return self.out_image(self.sel) if self.sel else None
+    def out_job(self, it, title=False):
+        """Screenshot as it is copied / exported: annotations, notes and the theme frame."""
+        s, frame = self.shot(it), self._framer()
+        return lambda stop=None: frame(s.with_notes(title), it)
+
+    def grid_job(self, items, notes=True, frame=True):
+        shots = [self.shot(i) for i in items]
+        framer = self._framer() if frame else None
+
+        def cells(stop):
+            for s in shots:
+                if stop and stop():
+                    raise background.Cancelled
+                yield s.with_notes() if notes else s.image()
+
+        def make(stop=None):
+            img = compose_grid(cells(stop), max_w=max(s.width() if notes else s.size[0] for s in shots))
+            if stop and stop():
+                raise background.Cancelled
+            return framer(img, None, len(shots)) if framer else img
+        return make
+
+    def view_job(self):
         items = self.board_items()
         if not items:
             return None
-        if len(items) == 1:
-            return self.out_image(items[0])
-        return self.framed(compose_grid([self.with_notes(i) for i in items]), None, len(items))
+        return self.out_job(items[0]) if len(items) == 1 else self.grid_job(items)
 
-    def out_image(self, it, title=False):
-        """Screenshot as it is copied / exported: annotations, notes and the theme frame."""
-        return self.framed(self.with_notes(it, title), it)
-
-    def framed(self, img, it=None, count=1):
+    def _framer(self):
+        """Function (img, it, count) that puts the theme's frame around a picture, in any thread."""
         th = self.theme
         if not (th.frame and self.theme_frame.get()):
-            return img
-        t = it["time"] if it else datetime.now()
-        ctx = {"title": f"{APP_NAME}  ·  #{it['num']}" if it else APP_NAME, "app": APP_NAME,
-               "date": f"{t:%Y-%m-%d}", "time": f"{t:%H:%M}", "num": it["num"] if it else "", "count": count,
-               "theme": th.name(LANG[0])}
-        try:
-            return themes.apply_frame(img, th, ctx, frame_font)
-        except Exception as ex:   # a broken theme must never stop a copy or a save
-            self.set_status(tr("Theme frame skipped: {e}", e=ex))
-            return img
+            return lambda img, it=None, count=1: img
+
+        def frame(img, it=None, count=1):
+            t = it["time"] if it else datetime.now()
+            ctx = {"title": f"{APP_NAME}  ·  #{it['num']}" if it else APP_NAME, "app": APP_NAME,
+                   "date": f"{t:%Y-%m-%d}", "time": f"{t:%H:%M}", "num": it["num"] if it else "", "count": count,
+                   "theme": th.name(LANG[0])}
+            try:
+                return themes.apply_frame(img, th, ctx, frame_font)
+            except Exception as ex:   # a broken theme must never stop a copy or a save
+                self.q.put(("status", tr("Theme frame skipped: {e}", e=ex)))
+                return img
+        return frame
+
+    def framed(self, img, it=None, count=1):
+        return self._framer()(img, it, count)
+
+    # ---- background tasks
+    def _job(self, label, work, done=None, fail=None, title=None, quiet=False, progress=None, own_thread=False):
+        """Runs work(progress) in the background, one job after the other (own_thread: at once), then
+        done(result) in the window's thread. An error is shown (quiet: only in the status line) after fail()."""
+        job = {"label": label, "done": done, "fail": fail, "title": title or tr("Save failed"), "quiet": quiet}
+        self._running.append(job)
+        if not quiet:
+            self.set_status(label + "…")
+
+        def step(i, n):
+            self.q.put(("job_step", job, progress, i, n))
+
+        def run():
+            try:
+                r = ("job_done", job, work(step), None)
+            except Exception as ex:
+                r = ("job_done", job, None, str(ex) or type(ex).__name__)
+            self.q.put(r)
+        if own_thread:
+            threading.Thread(target=run, daemon=True).start()
+        else:
+            self.jobs.submit(run)
+
+    def _job_done(self, job, result, err):
+        self._running.remove(job)
+        self._flush_deletes()
+        if err is None:
+            if job["done"]:
+                job["done"](result)
+        else:
+            self._close_wait = self.restart = False
+            if job["fail"]:
+                job["fail"]()
+            if job["quiet"]:
+                self.set_status(err)
+            else:
+                self.set_status(job["title"])
+                self.root.after(1, lambda: messagebox.showerror(job["title"], err, parent=self.root))
+        if self._close_wait and not self._running:
+            self._close_wait = False
+            self.root.after(1, self.on_close)
 
     # ===================================================================== capture
     def new_capture(self):
@@ -3478,10 +3664,8 @@ class App:
         p = os.path.join(SESSION_DIR, it["id"] + ".png")
 
         def work():
-            # write to a temp file first, so an interrupted save never leaves a truncated PNG
             try:
-                img.save(p + ".tmp", "PNG", compress_level=3)
-                os.replace(p + ".tmp", p)
+                background.write_png(img, p)
                 it["on_disk"] = True
             except Exception as ex:
                 print("png save", ex)
@@ -3524,11 +3708,20 @@ class App:
 
     def _delete_files(self, it):
         self._wait_saved(it)
-        for ext in (".png", ".json", ".png.tmp"):
-            try:
-                os.remove(os.path.join(SESSION_DIR, it["id"] + ext))
-            except OSError:
-                pass
+        it["_gone"] = True
+        base = os.path.join(SESSION_DIR, it["id"])
+        for ext in (".json", ".png.tmp", ".thumb.png", ".thumb.png.tmp"):
+            background.remove_file(base + ext)
+        if any(s.it is it and s.orig is None for s in list(self._shots)):
+            self._late_deletes.append(it)       # an export still has to read the picture
+        else:
+            background.remove_file(base + ".png")
+
+    def _flush_deletes(self, everything=False):
+        used = set() if everything else {id(s.it) for s in list(self._shots)}
+        for it in [i for i in self._late_deletes if id(i) not in used]:
+            self._late_deletes.remove(it)
+            background.remove_file(os.path.join(SESSION_DIR, it["id"] + ".png"))
 
     def _purge_session_dir(self):
         """Temporary board: remove files left in the session folder (e.g. after a crash)."""
@@ -3613,14 +3806,17 @@ class App:
 
     def _export_auto(self, it):
         d = self.st.get("save_dir") or DEFAULT_SAVE_DIR
-        try:
-            os.makedirs(d, exist_ok=True)
-            p = it.get("export") or os.path.join(d, f"Capture_{it['time']:%Y-%m-%d_%H-%M-%S}_{it['num']}.png")
-            it["export"] = p
-            self.with_notes(it).save(p)
-            it["dirty"] = False
-        except Exception as ex:
-            self.set_status(tr("Auto-save failed: {e}", e=ex))
+        p = it.get("export") or os.path.join(d, f"Capture_{it['time']:%Y-%m-%d_%H-%M-%S}_{it['num']}.png")
+        it["export"] = p
+        s = self.shot(it)
+
+        def work(step):
+            try:
+                os.makedirs(d, exist_ok=True)
+                s.with_notes().save(p)
+            except Exception as ex:
+                raise RuntimeError(tr("Auto-save failed: {e}", e=ex))
+        self._job(tr("Saving"), work, lambda r: self._mark_saved([s]), quiet=True)
 
     # ===================================================================== history list
     def _rebuild_list(self):
@@ -3633,12 +3829,75 @@ class App:
         self.count_lbl.configure(text=tr("HISTORY  ·  {n}", n=len(self.items)))
         self._update_cards()
 
+    def _thumb_box(self):
+        return int(180 * self.k), int(112 * self.k)
+
+    def _thumb_path(self, it):
+        return os.path.join(SESSION_DIR, it["id"] + ".thumb.png")
+
+    def _thumb_key(self, it):
+        """Everything a thumbnail depends on, to tell whether the one on disk is still right."""
+        v = json.dumps([VERSION, it["objs"], self.scale_of(it), _DEC[0], it["size"], self._thumb_box()])
+        return hashlib.sha1(v.encode("utf-8")).hexdigest()
+
     def _thumb(self, it):
-        t = self.final(it).copy()
-        t.thumbnail((int(180 * self.k), int(112 * self.k)), Image.LANCZOS)
-        it["_thumb"] = ImageTk.PhotoImage(t)   # cached: rebuilding the list must not reload every image
-        it["_thumb_stale"] = False
-        return it["_thumb"]
+        """The thumbnail for the history. Made at once when the picture is in memory; otherwise read (or
+        made) in the background, with the old one or an empty one shown until then."""
+        if it.get("orig") is not None and it["size"][0] * it["size"][1] <= THUMB_NOW:
+            t = self.final(it).copy()
+            t.thumbnail(self._thumb_box(), Image.LANCZOS)
+            it["_thumb"] = ImageTk.PhotoImage(t)   # cached: rebuilding the list must not reload every image
+            it["_thumb_stale"] = False
+            self._load_thumb(it, t)
+            return it["_thumb"]
+        self._load_thumb(it)
+        if it.get("_thumb") is not None:
+            return it["_thumb"]
+        w, h = it["size"]
+        s = min(self._thumb_box()[0] / w, self._thumb_box()[1] / h, 1.0)
+        size = max(1, round(w * s)), max(1, round(h * s))
+        if size not in self._blank_thumbs:
+            self._blank_thumbs[size] = ImageTk.PhotoImage(Image.new("RGB", size, hex_rgb(BORDER)))
+        return self._blank_thumbs[size]
+
+    def _load_thumb(self, it, ready=None):
+        """ready: a thumbnail that only has to be written to disk."""
+        if ready is not None and not self.keep_history.get():
+            return
+        s = self.shot(it, keep=False)
+        path = self._thumb_path(it) if self.keep_history.get() else None
+        key, box, rev = self._thumb_key(it), self._thumb_box(), s.rev[0]
+
+        def wanted():
+            return it.get("_rev", 0) == rev and not it.get("_gone") and it.get("on_disk", True)
+
+        def task():
+            t = ready
+            if t is None:
+                t = background.read_thumb(path, key) if path else None
+                if t is None:
+                    if not wanted():
+                        return ("thumb", it, rev, None)
+                    t = s.image().copy()
+                    t.thumbnail(box, Image.LANCZOS)
+                else:
+                    return ("thumb", it, rev, t)
+            if path:
+                background.write_thumb(t, path, key, wanted)
+            return ("thumb", it, rev, t) if ready is None else None
+        self.loader.add_thumb(it["id"], task)
+
+    def _thumb_ready(self, it, rev, t):
+        if it.get("_gone"):
+            return
+        if it.get("_rev", 0) != rev or t is None:
+            if it.get("_thumb") is None or "thumb_" + it["id"] not in self._jobs:
+                self._load_thumb(it)           # edited meanwhile: once more
+            return
+        it["_thumb"], it["_thumb_stale"] = ImageTk.PhotoImage(t), False
+        c = self.cards.get(it["id"])
+        if c:
+            c[1].configure(image=it["_thumb"])
 
     def _make_card(self, it):
         fr = tk.Frame(self.list_frame, bg=PANEL, highlightthickness=2, highlightbackground=PANEL, padx=4, pady=4)
@@ -3743,9 +4002,7 @@ class App:
         self.set_status(tr("{n} screenshot(s) put at the end of the board", n=len(items)))
 
     def _picked_copy(self, items):
-        imgs = [self.with_notes(i) for i in reversed(items)]
-        img = self.framed(compose_grid(imgs), None, len(imgs))
-        self._copy_img(img, tr("{n} screenshots", n=len(items)))
+        self._copy_img(self.grid_job(list(reversed(items))), tr("{n} screenshots", n=len(items)))
 
     def _group_menu(self, e, items):
         n = len(items)
@@ -3772,10 +4029,10 @@ class App:
             return
         m = tk.Menu(self.root, tearoff=0, font=UI)
         m.add_command(label=tr("Open"), command=lambda: (self.set_view("Single"), self.select_item(it)))
-        m.add_command(label=tr("Copy this screenshot"), command=lambda: self._copy_img(self.out_image(it), f"#{it['num']}"))
+        m.add_command(label=tr("Copy this screenshot"), command=lambda: self._copy_img(self.out_job(it), f"#{it['num']}"))
         m.add_command(label=tr("Save this screenshot as…"),
-                      command=lambda: self._save_img(self.out_image(it), f"Capture_{it['num']}", [it], it))
-        m.add_command(label=tr("Print…"), command=lambda: self._print([self.out_image(it)]))
+                      command=lambda: self._save_img(self.out_job(it), f"Capture_{it['num']}", [it], it))
+        m.add_command(label=tr("Print…"), command=lambda: self._print([self.out_job(it)], [it["size"]]))
         m.add_separator()
         m.add_command(label=tr("Capture the same spot again"), command=lambda: self.recapture(it),
                       state="normal" if it.get("box") else "disabled")
@@ -3898,6 +4155,7 @@ class App:
             return
         it = self.sel
         it["notes"] = self.notes.get("1.0", "end-1c")
+        it["_nrev"] = it.get("_nrev", 0) + 1
         it["dirty"] = True
         self.later("meta_" + it["id"], 800, lambda: self._save_meta(it))
         self.later("card_" + it["id"], 500, lambda: self._card_caption(it))
@@ -3978,6 +4236,7 @@ class App:
         if self.view_n() != 1:
             self._draw_board(cw, ch)
         else:
+            self.loader.set_cells({})
             self._draw_single(cw, ch)
 
     def _draw_deco(self, cw, ch):
@@ -4039,7 +4298,7 @@ class App:
         if self.building:
             objs.append(self.building)
         ce = self.cell_edit
-        SKIP_CELL[0] = (ce["obj"].get("id"), ce["r"], ce["c"]) if ce else None
+        SKIP_CELL.cell = (ce["obj"].get("id"), ce["r"], ce["c"]) if ce else None
         draw_objects(img, objs, s, ix0, iy0, self.scale_of(it), skip_id=self.editing["id"] if self.editing else None)
         self._photo = ImageTk.PhotoImage(img)
         px, py = (ix0 - self.vx) * s, (iy0 - self.vy) * s
@@ -4130,6 +4389,7 @@ class App:
         if not items:
             return
         cols, rows = grid_shape(len(items))
+        big, tasks = len(items) > MAX_LOADED, {}       # many screenshots: loaded one by one in the background
         gap = 14
         cell_w = (cw - gap * (cols + 1)) / cols
         cell_h = (ch - gap * (rows + 1)) / rows
@@ -4142,33 +4402,55 @@ class App:
             c.create_rectangle(x0, y0, x0 + cell_w, y0 + cell_h, fill=PANEL, outline=outline,
                                width=3 if (sel or hover is it) else 1, tags="content")
             tw, th = int(cell_w - 12), int(cell_h - 30)
-            if self.bz > 1:     # synced zoom: every cell shows the same part (relative position) of its image
+            if big:
+                key = ("bg", tw, th, self.bz, self.bcx, self.bcy, self.include_notes.get())
+                if it.get("_gkey") != key:
+                    tasks[(it["id"], it.get("_rev", 0), it.get("_nrev", 0), key)] = self._cell_task(it, key)
+            elif self.bz > 1:     # synced zoom: every cell shows the same part (relative position) of its image
                 img = self.final(it)
-                vw, vh = img.width / self.bz, img.height / self.bz
-                left, top = self.bcx * img.width - vw / 2, self.bcy * img.height - vh / 2
                 key = (tw, th, id(img), self.bz, self.bcx, self.bcy)
-                src = (left, top, left + vw, top + vh)
+                src = zoom_box(img.size, self.bz, self.bcx, self.bcy)
             else:
                 img = self.with_notes(it)
                 key = (tw, th, id(img))
                 src = None
-            if it.get("_gkey") != key:
-                sw, sh = (vw, vh) if src else img.size
-                sc = min(tw / sw, th / sh, 1.0 if not src else 64.0)
-                size = (max(1, int(sw * sc)), max(1, int(sh * sc)))
-                disp = img.resize(size, Image.LANCZOS if sc < 1 else (Image.NEAREST if sc >= 3 else Image.BICUBIC),
-                                  box=src)
-                it["_gphoto"] = ImageTk.PhotoImage(disp)
+            if not big and it.get("_gkey") != key:
+                it["_gphoto"] = ImageTk.PhotoImage(cell_image(img, tw, th, src))
                 it["_gkey"] = key
             gx, gy = x0 + cell_w / 2, y0 + 6 + th / 2
-            c.create_image(gx, gy, image=it["_gphoto"], tags="content")
-            pw, ph = it["_gphoto"].width(), it["_gphoto"].height()
+            photo = it.get("_gphoto") or it.get("_thumb")      # big board: what there is until the cell is loaded
+            if photo:
+                c.create_image(gx, gy, image=photo, tags="content")
+            pw, ph = (photo.width(), photo.height()) if photo else (tw, th)
             self._bgeo[it["id"]] = (gx - pw / 2, gy - ph / 2, pw, ph)
             c.create_text(x0 + 10, y0 + cell_h - 12, anchor="w", fill=ACCENT if sel else MUTED, font=UI_S, tags="content",
                           text=tr("Position {k}", k=k + 1) + f"   ·   #{it['num']}   {it['time']:%H:%M:%S}"
                                + ("   ·   " + tr("annotated") if it["objs"] else "")
                                + ("   ·   " + tr("notes") if it["notes"].strip() else ""))
             self._cells.append((x0, y0, x0 + cell_w, y0 + cell_h, it))
+        self.loader.set_cells(tasks)
+
+    def _cell_task(self, it, key):
+        s = self.shot(it, keep=False)
+        _, tw, th, bz, bcx, bcy, _ = key
+
+        def task():
+            img = s.image() if bz > 1 else s.with_notes()
+            return ("cell", it, key, s.rev, cell_image(img, tw, th, zoom_box(img.size, bz, bcx, bcy) if bz > 1 else None))
+        return task
+
+    def _cell_ready(self, it, key, rev, img):
+        if rev != (it.get("_rev", 0), it.get("_nrev", 0)) or it.get("_gone"):
+            return
+        it["_gphoto"], it["_gkey"] = ImageTk.PhotoImage(img), key
+        if "cells" not in self._jobs:
+            self.later("cells", 150, self._show_cells)
+
+    def _show_cells(self):
+        if self._gdrag:           # do not redraw under a screenshot being dragged
+            self.later("cells", 150, self._show_cells)
+        elif self.view_n() != 1:
+            self.render()
 
     def _cell_at(self, x, y):
         for x0, y0, x1, y1, it in self._cells:
@@ -4447,8 +4729,7 @@ class App:
         self.st["decimals"] = _DEC[0]
         for it in self.items:
             if any(o["type"] in ("dist", "perim", "area") for o in it["objs"]):
-                it["_final"] = None
-                it["_gkey"] = None
+                self._touch(it)
                 it["_thumb_stale"] = True
         self.render()
 
@@ -4683,8 +4964,7 @@ class App:
         if not it:
             return
         it["dirty"] = True
-        it["_final"] = None
-        it["_gkey"] = None
+        self._touch(it)
         self.request_render()
         self._update_panel()
         self.later("thumb_" + it["id"], 350, lambda: self._refresh_thumb(it))
@@ -4904,7 +5184,7 @@ class App:
                 out.append(o)
         if changed:
             it["objs"] = out
-            it["_final"] = None
+            self._touch(it)
             if self.sel_obj is not None and self.sel_obj not in out:
                 self.sel_obj = None
             self.drag["moved"] = True
@@ -4945,10 +5225,13 @@ class App:
     def _set_image(self, it, img):
         """Replace the picture of a screenshot (after rotate, crop ...) and save it to the session folder."""
         self._wait_saved(it)
+        for s in list(self._shots):     # an export started before still needs the picture as it was
+            if s.it is it and s.orig is None:
+                s.orig = it["orig"]
         it["orig"] = img
         it["size"] = img.size
-        it["_final"] = None
-        it["_gkey"] = None
+        self._touch(it)
+        background.remove_file(self._thumb_path(it))
         self._base_key = None
         self.fit = True
         if self.keep_history.get():
@@ -4957,8 +5240,7 @@ class App:
 
             def work():
                 try:
-                    img.save(p + ".tmp", "PNG", compress_level=3)
-                    os.replace(p + ".tmp", p)
+                    background.write_png(img, p)
                     it["on_disk"] = True
                 except Exception as ex:
                     print("png save", ex)
@@ -5204,7 +5486,7 @@ class App:
 
     def _drop_cell_edit(self):
         ce, self.cell_edit = self.cell_edit, None
-        SKIP_CELL[0] = None
+        SKIP_CELL.cell = None
         if ce:
             try:
                 self.canvas.delete("celleditor")
@@ -6013,7 +6295,7 @@ class App:
     def copy_view(self, auto=False):
         if self.editing or self.cell_edit:
             return
-        img = self.view_image()
+        img = self.view_job()
         if img is None:
             return
         n = self.view_n()
@@ -6021,24 +6303,38 @@ class App:
         self._copy_img(img, label, auto)
 
     def _copy_img(self, img, label, auto=False):
+        """img: the picture, or a function that makes it (from out_job / grid_job)."""
         self.copy_gen += 1
         gen = self.copy_gen
 
         def work():
-            if gen != self.copy_gen:
-                return
-            ok = set_clipboard_image(img)
-            self.q.put(("copied", ok, label, auto, img.size))
+            with self._copy_lock:
+                if gen != self.copy_gen:
+                    return
+                try:
+                    pic = img(lambda: gen != self.copy_gen) if callable(img) else img
+                    ok = gen == self.copy_gen and set_clipboard_image(pic)
+                except background.Cancelled:
+                    return
+                except Exception as ex:
+                    self.q.put(("status", tr("Copy failed: {e}", e=str(ex) or type(ex).__name__)))
+                    return
+                if gen == self.copy_gen:
+                    self.q.put(("copied", ok, label, auto, pic.size))
         threading.Thread(target=work, daemon=True).start()
 
-    def _mark_saved(self, items):
-        for it in items:
-            if it.get("dirty"):
+    def _mark_saved(self, shots):
+        """shots: what was written. A screenshot edited since then still counts as not saved."""
+        for s in shots:
+            it = s.it
+            if it.get("dirty") and s.rev == (it.get("_rev", 0), it.get("_nrev", 0)) and not it.get("_gone"):
                 it["dirty"] = False
                 self._save_meta(it)
 
     def _save_img(self, img, base, items=(), doc=None):
-        """Save As: asks for a file. doc = the screenshot (or "board") whose file Ctrl+S saves to again."""
+        """Save As: asks for a file. img = the picture or a function that makes it;
+        doc = the screenshot (or "board") whose file Ctrl+S saves to again."""
+        shots = [self.shot(i) for i in items]
         last = self.st.get("last_dir") or DEFAULT_SAVE_DIR
         known = self._doc_file(doc) or (doc.get("opened") if isinstance(doc, dict) else None)
         if known:
@@ -6052,25 +6348,23 @@ class App:
             initialfile=name, filetypes=SAVE_FILETYPES)
         if not p:
             return
-        self._write_img(img, p, items, doc)
+        self._write_img(img, p, shots, doc)
 
-    def _write_img(self, img, p, items=(), doc=None):
-        try:
-            save_image(img, p)
-        except Exception as ex:
-            messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
-            return False
-        self.st["last_dir"] = os.path.dirname(p)
-        if doc == "board":
-            self.board_file = (p, self._board_key())
-        elif isinstance(doc, dict):
-            doc["file"] = p
-        self._mark_saved(items)
-        if isinstance(doc, dict):
-            self._save_meta(doc)
-        self.set_status(tr("Saved: {p}", p=p))
-        self.flash_msg(tr("✓ Saved"))
-        return True
+    def _write_img(self, img, p, shots=(), doc=None):
+        key = self._board_key() if doc == "board" else None
+
+        def saved(r):
+            self.st["last_dir"] = os.path.dirname(p)
+            if doc == "board":
+                self.board_file = (p, key)
+            elif isinstance(doc, dict):
+                doc["file"] = p
+            self._mark_saved(shots)
+            if isinstance(doc, dict) and not doc.get("_gone"):
+                self._save_meta(doc)
+            self.set_status(tr("Saved: {p}", p=p))
+            self.flash_msg(tr("✓ Saved"))
+        self._job(tr("Saving"), lambda step: save_image(img() if callable(img) else img, p), saved)
 
     def _board_key(self):
         return tuple(i["id"] for i in self.board_items())
@@ -6088,27 +6382,27 @@ class App:
     def save(self):
         """Ctrl+S: saves the current view again to the file it was last saved to; the first time it asks."""
         self.commit_edit()
-        img = self.view_image()
+        img = self.view_job()
         if img is None:
             self.set_status(tr("Take or select a screenshot first"))
             return
         doc = self._view_doc()
         p = self._doc_file(doc)
         if p and os.path.isdir(os.path.dirname(p)):
-            self._write_img(img, p, self.board_items(), doc)
+            self._write_img(img, p, [self.shot(i) for i in self.board_items()], doc)
         else:
             self._save_img(img, "Capture" if self.view_n() == 1 else "Board", self.board_items(), doc)
 
     def save_view(self):
         """Ctrl+Shift+S: Save As – always asks for a file."""
         self.commit_edit()
-        img = self.view_image()
+        img = self.view_job()
         if img is not None:
             self._save_img(img, "Capture" if self.view_n() == 1 else "Board", self.board_items(), self._view_doc())
 
     def save_selected(self):
         if self.sel:
-            self._save_img(self.out_image(self.sel), f"Capture_{self.sel['num']}", [self.sel], self.sel)
+            self._save_img(self.out_job(self.sel), f"Capture_{self.sel['num']}", [self.sel], self.sel)
 
     # ===================================================================== open / paste / print
     def open_files(self):
@@ -6162,20 +6456,24 @@ class App:
     def print_view(self):
         """Ctrl+P: prints the current view (one screenshot or the board) on one page."""
         self.commit_edit()
-        img = self.view_image()
+        img = self.view_job()
         if img is None:
             self.set_status(tr("Take or select a screenshot first"))
             return
-        self._print([img])
+        items = self.board_items()
+        cols, rows = grid_shape(len(items))
+        w, h = max(min(i["size"][0], 1000) for i in items), max(min(i["size"][1], 1000) for i in items)
+        self._print([img], [items[0]["size"] if len(items) == 1 else (cols * w, rows * h)])
 
     def print_all(self, items=None):
         """Every screenshot (or the given ones) on its own page, with its number and date, like the PDF."""
         self.commit_edit()
         items = [it for it in reversed(self.items) if items is None or it in items]
         if items:
-            self._print([self.out_image(it, title=True) for it in items])
+            self._print([self.out_job(it, title=True) for it in items], [it["size"] for it in items])
 
-    def _print(self, images):
+    def _print(self, pages, sizes):
+        """pages: functions that make the pictures; sizes: about how large they are (for the orientation)."""
         if not printing.available():
             messagebox.showinfo(tr("Print"), tr("Printing is only available on Windows."), parent=self.root)
             return
@@ -6183,20 +6481,22 @@ class App:
             owner = int(self.root.wm_frame(), 16)
         except Exception:
             owner = 0
-        self.root.config(cursor="watch")
         try:
-            n = printing.print_images([printing.flatten(im) for im in images], f"{APP_NAME}", owner)
+            job = printing.ask_printer(sizes, owner)
         except Exception as ex:
             messagebox.showerror(tr("Print failed"), str(ex), parent=self.root)
             self.set_status(tr("Print failed"))
             return
-        finally:
-            self.root.config(cursor="")
-        if n:
+        if job is None:
+            self.set_status(tr("Cancelled"))
+            return
+
+        def printed(n):
             self.set_status(tr("{n} page(s) sent to the printer", n=n))
             self.flash_msg(tr("✓ Printed"))
-        else:
-            self.set_status(tr("Cancelled"))
+        self._job(tr("Printing"), lambda step: job.send((printing.flatten(p()) for p in pages), APP_NAME,
+                                                       lambda i: step(i, len(pages))),
+                  printed, title=tr("Print failed"), own_thread=True)      # a slow printer must not hold up saving
 
     def save_all_png(self, items=None):
         items = list(self.items) if items is None else [it for it in self.items if it in items]
@@ -6206,47 +6506,59 @@ class App:
                                     initialdir=self.st.get("last_dir") or DEFAULT_SAVE_DIR)
         if not d:
             return
-        done = []
-        try:
-            for it in reversed(items):
-                save_image(self.out_image(it), os.path.join(d, f"Capture_{it['num']:03d}_{it['time']:%Y%m%d_%H%M%S}.png"))
-                done.append(it)
-        except Exception as ex:
-            self._mark_saved(done)
-            messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
-            return
-        self.st["last_dir"] = d
-        self._mark_saved(items)
-        self.set_status(tr("{n} screenshots saved to {d}", n=len(items), d=d))
-        self.flash_msg(tr("✓ Saved"))
+        jobs = [(self.shot(it), self.out_job(it), os.path.join(
+            d, f"Capture_{it['num']:03d}_{it['time']:%Y%m%d_%H%M%S}.png")) for it in reversed(items)]
+        written = []
+
+        def work(step):
+            for i, (s, make, p) in enumerate(jobs, 1):
+                step(i, len(jobs))
+                save_image(make(), p)
+                written.append(s)
+
+        def saved(r):
+            self.st["last_dir"] = d
+            self._mark_saved(written)
+            self.set_status(tr("{n} screenshots saved to {d}", n=len(items), d=d))
+            self.flash_msg(tr("✓ Saved"))
+        self._job(tr("Saving PNG files"), work, saved, lambda: self._mark_saved(written))
+
+    def _pdf_work(self, makers, p):
+        def work(step):
+            pages = []
+            for i, make in enumerate(makers, 1):
+                step(i, len(makers))
+                pages.append(make().convert("RGB"))
+            pages[0].save(p, "PDF", resolution=pdf_dpi(pages), save_all=True, append_images=pages[1:])
+        return work
 
     def export_batch(self, what, fmt, folder, prefix):
-        """Used by the close dialog. Returns the list of written files."""
+        """Used by the close dialog. Returns (work for _job, the screenshots it writes); the work returns
+        the list of written files."""
         ext = SAVE_FORMATS[fmt]
-        os.makedirs(folder, exist_ok=True)
-        out = []
         if what == "view":
-            img = self.view_image()
             items = self.board_items()
-            if img is not None:
-                p = unique_path(folder, prefix, ext)
-                save_image(img, p)
-                out.append(p)
+            makers = [(self.view_job(), prefix)] if items else []
         elif what == "pdf":
-            items = list(reversed(self.items))
-            pages = [self.out_image(it, title=True).convert("RGB") for it in items]
-            if pages:
-                p = unique_path(folder, prefix, ".pdf")
-                pages[0].save(p, "PDF", resolution=pdf_dpi(pages), save_all=True, append_images=pages[1:])
-                out.append(p)
+            items, makers = list(reversed(self.items)), []
         else:
             items = [it for it in reversed(self.items) if what == "each" or it.get("dirty")]
-            for it in items:
-                p = unique_path(folder, f"{prefix}_{it['num']:03d}", ext)
-                save_image(self.out_image(it), p)
+            makers = [(self.out_job(it), f"{prefix}_{it['num']:03d}") for it in items]
+        pages = [self.out_job(it, title=True) for it in items] if what == "pdf" else []
+
+        def work(step):
+            os.makedirs(folder, exist_ok=True)
+            out = []
+            if pages:
+                out.append(unique_path(folder, prefix, ".pdf"))
+                self._pdf_work(pages, out[0])(step)
+            for i, (make, name) in enumerate(makers, 1):
+                step(i, len(makers))
+                p = unique_path(folder, name, ext)
+                save_image(make(), p)
                 out.append(p)
-        self._mark_saved(items)
-        return out
+            return out
+        return work, [self.shot(it) for it in items]
 
     def save_all_pdf(self, board_only=False, items=None):
         if items is not None:
@@ -6260,16 +6572,14 @@ class App:
                                          filetypes=[("PDF document", "*.pdf")])
         if not p:
             return
-        try:
-            pages = [self.out_image(it, title=True).convert("RGB") for it in items]
-            pages[0].save(p, "PDF", resolution=pdf_dpi(pages), save_all=True, append_images=pages[1:])
-        except Exception as ex:
-            messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
-            return
-        self.st["last_dir"] = os.path.dirname(p)
-        self._mark_saved(items)
-        self.set_status(tr("PDF with {n} page(s) saved: {p}", n=len(pages), p=p))
-        self.flash_msg(tr("✓ PDF saved"))
+        shots = [self.shot(it) for it in items]
+
+        def saved(r):
+            self.st["last_dir"] = os.path.dirname(p)
+            self._mark_saved(shots)
+            self.set_status(tr("PDF with {n} page(s) saved: {p}", n=len(items), p=p))
+            self.flash_msg(tr("✓ PDF saved"))
+        self._job(tr("Exporting to PDF"), self._pdf_work([self.out_job(it, title=True) for it in items], p), saved)
 
     # ===================================================================== board report
     def measure_rows(self, it):
@@ -6300,8 +6610,8 @@ class App:
                 out.append((tr("Angle"), num(angle_of(o["pts"]), 1), "°", n))
         return out
 
-    def report_entries(self, items):
-        return [{"title": f"#{it['num']}  ·  {it['time']:%Y-%m-%d %H:%M}", "image": self.final(it),
+    def report_entries(self, items, images=True):
+        return [{"title": f"#{it['num']}  ·  {it['time']:%Y-%m-%d %H:%M}", "image": self.final(it) if images else None,
                  "notes": it["notes"], "measures": self.measure_rows(it)} for it in items]
 
     def report_labels(self):
@@ -6329,24 +6639,29 @@ class App:
                                          filetypes=[("PDF document", "*.pdf"), ("Word document", "*.docx")])
         if not p:
             return
-        try:
-            entries = self.report_entries(items)
+        entries, labels = self.report_entries(items, images=False), self.report_labels()
+        shots = [self.shot(it) for it in items]
+
+        def work(step):
+            for i, (e, s) in enumerate(zip(entries, shots), 1):
+                step(i, len(shots))
+                e["image"] = s.image()
             if p.lower().endswith(".docx"):
-                report.write_docx(p, title, entries, self.report_labels(), app=APP_NAME)
+                report.write_docx(p, title, entries, labels, app=APP_NAME)
             else:
-                report.write_pdf(p, report.pdf_pages(title, entries, self.report_labels(), font=frame_font))
-        except Exception as ex:
-            messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
-            return
-        self.st["report_title"] = title
-        self.st["last_dir"] = os.path.dirname(p)
-        self._mark_saved(items)
-        self.set_status(tr("Report saved: {p}", p=p))
-        self.flash_msg(tr("✓ Report saved"))
+                report.write_pdf(p, report.pdf_pages(title, entries, labels, font=frame_font))
+
+        def saved(r):
+            self.st["report_title"] = title
+            self.st["last_dir"] = os.path.dirname(p)
+            self._mark_saved(shots)
+            self.set_status(tr("Report saved: {p}", p=p))
+            self.flash_msg(tr("✓ Report saved"))
+        self._job(tr("Creating the report"), work, saved)
 
     def copy_measure_table(self):
         self.commit_edit()
-        rows = report.table_rows(self.report_entries(self.board_items()))
+        rows = report.table_rows(self.report_entries(self.board_items(), images=False))
         if not rows:
             self.set_status(tr("No measurements on the board"))
             return
@@ -6390,10 +6705,25 @@ class App:
     def _help_items(self, m):
         m.add_command(label=tr("User guide"), command=self.show_guide, accelerator="F1")
         m.add_command(label=tr("Keyboard shortcuts"), command=self.show_shortcuts)
+        if os.path.exists(HANG_LOG):
+            m.add_command(label=tr("Copy the freeze log"), command=self.copy_hang_log)
         m.add_command(label=tr("About {app}", app=APP_NAME), command=lambda: messagebox.showinfo(
             tr("About"), f"{APP_NAME}  v{VERSION}\n\n" + tr(
                 "Multi-screenshot board with annotation, measurement and notes.\nHistory folder: {p}", p=SESSION_DIR),
             parent=self.root))
+
+    def copy_hang_log(self):
+        """When and where the window froze, to paste into a bug report (the file never leaves the computer)."""
+        try:
+            with open(HANG_LOG, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError as ex:
+            self.set_status(str(ex))
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self.set_status(tr("Freeze log copied - paste it into a message"))
+        self.flash_msg(tr("✓ Copied"))
 
     def _options_menu(self):
         m = tk.Menu(self.root, tearoff=0, font=UI)
@@ -6486,12 +6816,7 @@ class App:
         LANG[0] = prev
         if ok:
             self.restart = True
-            self.on_close()
-            try:
-                if self.root.winfo_exists():   # close was cancelled in the save dialog
-                    self.restart = False
-            except tk.TclError:
-                pass
+            self.on_close()        # sets restart back to False when closing is cancelled
 
     # ---------------------------------------------------------------- themes
     def sorted_themes(self):
@@ -6517,12 +6842,7 @@ class App:
         if not messagebox.askyesno(APP_NAME, text, parent=parent or self.root):
             return False
         self.restart = True
-        self.on_close()
-        try:
-            if self.root.winfo_exists():   # close was cancelled in the save dialog
-                self.restart = False
-        except tk.TclError:
-            pass
+        self.on_close()            # sets restart back to False when closing is cancelled
         return self.restart
 
     def show_themes(self):
@@ -6681,8 +7001,7 @@ class App:
 
     def _invalidate_all(self):
         for it in self.items:
-            it["_final"] = None
-            it["_gkey"] = None
+            self._touch(it)
             it["_thumb_stale"] = True
         self._update_panel()
         self.render()
@@ -6759,23 +7078,22 @@ class App:
         self._build_extras()
         self._refit_header()
 
-    def _current_image(self):
-        """What Pin / OCR act on: the selected screenshot (single view) or the board."""
+    def _with_current_image(self, fn):
+        """Gives Pin / OCR what they act on: the selected screenshot (single view) or the board."""
         self.commit_edit()
-        if self.view_n() == 1:
-            return self.final(self.sel) if self.sel else None
         items = self.board_items()
         if not items:
-            return None
-        return self.final(items[0]) if len(items) == 1 else compose_grid([self.final(i) for i in items])
+            self.set_status(tr("Take or select a screenshot first"))
+        elif len(items) == 1:
+            fn(self.final(items[0]))
+        else:
+            make = self.grid_job(items, notes=False, frame=False)
+            self._job(tr("Preparing the board picture"), lambda step: make(),
+                      lambda img: (self.set_status(""), fn(img)), title=APP_NAME)
 
     # ---- pin to screen
     def pin_current(self):
-        img = self._current_image()
-        if img is None:
-            self.set_status(tr("Take or select a screenshot first"))
-            return
-        self.pin_image(img)
+        self._with_current_image(self.pin_image)
 
     def pin_image(self, img):
         def closed(p):
@@ -6793,11 +7111,7 @@ class App:
 
     # ---- OCR
     def ocr_current(self):
-        img = self._current_image()
-        if img is None:
-            self.set_status(tr("Take or select a screenshot first"))
-            return
-        self.ocr_image(img)
+        self._with_current_image(self.ocr_image)
 
     def ocr_image(self, img):
         def lang_changed(lang):
@@ -6911,8 +7225,14 @@ class App:
 
     # ===================================================================== loop / exit
     def _poll(self):
+        self.watch.beat(f"view {self.view.get()}, {len(self.items)} screenshots, {len(self.board)} on the board, "
+                        f"{len(self._running)} background jobs, busy {self.busy}")
+        t0, wait = time.perf_counter(), 80
         try:
             while True:
+                if time.perf_counter() - t0 > 0.05:     # many thumbnails at once: let the window breathe
+                    wait = 5
+                    break
                 m = self.q.get_nowait()
                 if m[0] == "capture":
                     self.new_capture()
@@ -6922,12 +7242,27 @@ class App:
                     self.set_status(tr("⚠ Global hotkey Ctrl+Alt+S is used by another program - use the button or Ctrl+N"))
                 elif m[0] == "copied":
                     _, ok, label, auto, size = m
+                    self._flush_deletes()
                     if ok:
                         self.flash_msg(tr("✓ Copied {label}", label=label))
                         if not auto:
                             self.set_status(tr("Copied {label} to clipboard ({w} × {h})", label=label, w=size[0], h=size[1]))
                     else:
                         self.set_status(tr("⚠ Clipboard busy - try Copy again"))
+                elif m[0] == "thumb":
+                    self._thumb_ready(*m[1:])
+                elif m[0] == "cell":
+                    self._cell_ready(*m[1:])
+                elif m[0] == "status":
+                    self.set_status(m[1])
+                elif m[0] == "job_step":
+                    _, job, show, i, n = m
+                    if show:
+                        show(i, n)
+                    elif n > 1 and not job["quiet"]:
+                        self.set_status(f"{job['label']}…  {i} / {n}")
+                elif m[0] == "job_done":
+                    self._job_done(*m[1:])
                 elif m[0] == "dropped":
                     self._dropped(*m[1:])
                 elif m[0] == "opened":
@@ -6944,38 +7279,68 @@ class App:
                         self.flash_msg(tr("✓ {f} saved", f=label))
         except queue.Empty:
             pass
-        self._poll_job = self.root.after(80, self._poll)
+        finally:                # an error in one message must not stop the loop
+            self._poll_job = self.root.after(wait, self._poll)
 
     def on_close(self):
+        if self._closing:
+            return
+        if self._running:
+            label = self._running[0]["label"]
+            if not self._close_wait:
+                self._close_wait = True
+                self.set_status(tr("The window closes when this is finished: {job}", job=label))
+                return
+            if not messagebox.askyesno(APP_NAME, tr("Still working: {job}\nClose anyway? The file may be incomplete.",
+                                                    job=label), icon="warning", parent=self.root):
+                return
+        self._close_wait = False
         self.commit_edit()
         dirty = [it for it in self.items if it.get("dirty")]
         if dirty and self.ask_close.get():
             dlg = CloseDialog(self.root, len(dirty), self.st, tr(self.view.get()))
             r = dlg.result
             if r is None:           # Cancel -> keep the app open
+                self.restart = False
                 return
             self.ask_close.set(r["ask"])
             self.st.update(ask_on_close=r["ask"], open_after_save=r["open"])
             if r["action"] == "save":
-                try:
-                    paths = self.export_batch(r["what"], r["fmt"], r["folder"], r["prefix"])
-                except Exception as ex:
-                    messagebox.showerror(tr("Save failed"), str(ex), parent=self.root)
-                    return
-                self.st.update(last_dir=r["folder"], close_fmt=r["fmt"], close_what=r["what"])
-                if r["open"] and paths:
-                    try:
-                        os.startfile(r["folder"])
-                    except Exception:
-                        pass
+                self._save_and_close(r)
+                return
         self._shutdown()
 
+    def _save_and_close(self, r):
+        self._closing = self.busy = True          # no new captures from the hotkey meanwhile
+        restart = self.restart
+        dlg = BusyDialog(self.root, tr("Saving"))
+        work, shots = self.export_batch(r["what"], r["fmt"], r["folder"], r["prefix"])
+
+        def saved(paths):
+            self._mark_saved(shots)
+            self.st.update(last_dir=r["folder"], close_fmt=r["fmt"], close_what=r["what"])
+            if r["open"] and paths:
+                try:
+                    os.startfile(r["folder"])
+                except Exception:
+                    pass
+            dlg.destroy()
+            self.restart = restart
+            self.root.after(1, self._shutdown)
+
+        def failed():
+            dlg.destroy()
+            self._closing = self.busy = False
+        self._job(tr("Saving"), work, saved, failed, progress=dlg.show)
+
     def _shutdown(self):
+        self.watch.close()
         for key in list(self._jobs):
             j = self._jobs.pop(key)
             self.root.after_cancel(j)
         for it in self.items:
             self._wait_saved(it)
+        self._flush_deletes(everything=True)
         if self.keep_history.get():
             for it in self.items:
                 self._save_meta(it)
