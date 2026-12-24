@@ -18,6 +18,7 @@ with open(os.path.join(os.environ["APPDATA"], "MultiCapture", "settings.json"), 
                "theme": "night"}, f)
 
 import tkinter as tk  # noqa: E402
+from tkinter import ttk  # noqa: E402
 
 from PIL import Image, ImageDraw  # noqa: E402
 
@@ -31,6 +32,14 @@ def pump(seconds):
     while time.time() < end:
         root.update()
         time.sleep(0.02)
+
+
+def finish_jobs(limit=30):
+    """Waits for the saves and exports running in the background."""
+    end = time.time() + limit
+    while app._running and time.time() < end:
+        pump(0.05)
+    assert not app._running, [j["label"] for j in app._running]
 
 
 root = tk.Tk()
@@ -233,6 +242,7 @@ assert app.board[-len(items):] == list(reversed(items)), [b["num"] for b in app.
 out = tempfile.mkdtemp(prefix="mc_multi_")
 real_dir, mc.filedialog.askdirectory = mc.filedialog.askdirectory, lambda **k: out
 app.save_all_png(app.picked_items())
+finish_jobs()
 mc.filedialog.askdirectory = real_dir
 assert len(os.listdir(out)) == len(items), os.listdir(out)
 app.on_key(Key("Escape"))
@@ -255,6 +265,63 @@ pump(0.2)
 p.close()
 assert not app.pins
 print("pin OK")
+
+def contrast(w):
+    """Difference in brightness between the text and the background of a widget (0-255)."""
+    if isinstance(w, ttk.Widget):
+        st, name = ttk.Style(), w.cget("style") or w.winfo_class()
+        fg, bg = st.lookup(name, "foreground"), st.lookup(name, "fieldbackground" if name == "TEntry" else "background")
+    else:
+        fg, bg = w.cget("fg"), w.cget("bg")
+    lum = [sum(k * v / 256 for k, v in zip((0.3, 0.59, 0.11), w.winfo_rgb(c))) for c in (fg, bg)]
+    return abs(lum[0] - lum[1])
+
+
+def unreadable(top):
+    bad, todo = [], [top]
+    while todo:
+        w = todo.pop()
+        todo += w.winfo_children()
+        if "text" in w.keys() and not str(w.cget("text")).strip():
+            continue                            # a colour swatch or a picture
+        if w.winfo_class() in ("Label", "Button", "Entry", "Text", "Checkbutton", "Radiobutton", "TButton", "TEntry",
+                               "TLabel", "TCheckbutton", "TRadiobutton") and contrast(w) < 60:
+            bad.append((w.winfo_class(), w.cget("text") if "text" in w.keys() else "", round(contrast(w))))
+    return bad
+
+
+def check_dialog(make, name):
+    """Opens a (modal) dialog, checks that its texts can be read on this dark theme, closes it."""
+    got = []
+
+    def look():
+        tops = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel) and w.winfo_viewable()]
+        got.append(unreadable(tops[-1]) if tops else "not open")
+        if tops:
+            tops[-1].destroy()
+    root.after(600, look)
+    make()
+    pump(0.8)
+    assert got == [[]], (name, ascii(got))
+
+
+check_dialog(lambda: mc.AskDialog(root, "t", "prompt", "value"), "ask")
+check_dialog(lambda: mc.ScaleDialog(root, "t", "prompt"), "scale")
+check_dialog(lambda: mc.BlankDialog(root, 100, 100, "#FFFFFF"), "blank")
+check_dialog(lambda: mc.CloseDialog(root, 2, app.st, "All"), "close")
+check_dialog(lambda: mc.DropDialog(root, [("a", img.convert("RGBA"))], True, "#1"), "drop")
+check_dialog(lambda: mc.ThemeDialog(app), "themes")
+check_dialog(lambda: extras.OcrDialog(root, img), "ocr")
+check_dialog(app.show_guide, "guide")
+check_dialog(lambda: mc.BusyDialog(root, "Saving"), "busy")
+real_wait, tk.Toplevel.wait_window = tk.Toplevel.wait_window, lambda self, w=None: None
+a = mc.AskDialog(root, "t", "size", 50, 5, 400)
+a.ok()
+b = mc.AskDialog(root, "t", "title", "x y")
+b.ok()
+tk.Toplevel.wait_window = real_wait
+assert (a.result, b.result) == (50, "x y"), (a.result, b.result)
+print("dialogs readable on a dark theme OK")
 
 d = extras.OcrDialog(root, img)
 t0 = time.time()
@@ -289,6 +356,9 @@ for snd in (False, True):          # with sound on, a machine without audio devi
                                mic=snd, system=snd)
     pump(2.0)
     rec.stop()
+    t0 = time.time()
+    while "take" not in out and time.time() - t0 < 30:      # finished in the background
+        pump(0.1)
     take = out["take"]
     assert take is not None and not getattr(take, "error", None), getattr(take, "error", None)
     path = os.path.join(os.environ["APPDATA"], f"test_{snd}.mp4")
@@ -353,17 +423,22 @@ asked = []
 save_to = os.path.join(os.environ["APPDATA"], "saved_view.png")
 mc.filedialog.asksaveasfilename = lambda **k: (asked.append(k), save_to)[1]
 app.save()
+finish_jobs()
 assert len(asked) == 1 and asked[0]["initialfile"] == "dropped.png", asked     # first Save asks, next to the opened file
 assert os.path.isfile(save_to) and opened.get("file") == save_to
 os.remove(save_to)
 app.save()
+finish_jobs()
 assert len(asked) == 1 and os.path.isfile(save_to), "second Save writes again without asking"
 app.save_view()
+finish_jobs()
 assert len(asked) == 2 and asked[1]["initialfile"] == "saved_view.png", "Save As always asks"
 app.set_view("2×2")
 app.save()
+finish_jobs()
 assert len(asked) == 3, "the board has its own file"
 app.save()
+finish_jobs()
 assert len(asked) == 3, "the board is saved again without asking"
 mc.filedialog.askopenfilenames, mc.filedialog.asksaveasfilename = real_open, real_save
 assert "2×2" in app._head_view.cget("text") or app._head_view.cget("text") == "", app._head_view.cget("text")
@@ -385,6 +460,7 @@ try:
     pdf_to = os.path.join(os.environ["APPDATA"], "selected.pdf")
     mc.filedialog.asksaveasfilename = lambda **k: pdf_to
     menu.invoke(labels.index(want))
+    finish_jobs()
     with open(pdf_to, "rb") as f:
         n_pages = len(re.findall(rb"/Type\s*/Page(?!s)", f.read()))
     assert n_pages == 2, n_pages               # one page per selected screenshot
@@ -550,6 +626,73 @@ pump(0.5)
 assert root.state() == "normal", root.state()
 print("stays maximized after capture OK")
 
+# background work: thumbnails on disk, a big board, an export while the screenshots are edited and deleted
+app.set_view("Single")
+app.st["history_limit"] = 0
+colours = [(20 + 9 * i, 40, 60) for i in range(mc.MAX_LOADED + 4)]
+fresh = [app._add_item(Image.new("RGB", (300, 200), c)) for c in colours]
+pump(1.0)
+for i in fresh:
+    app._wait_saved(i)
+t0 = time.time()
+while not all(os.path.exists(app._thumb_path(i)) for i in fresh) and time.time() - t0 < 20:
+    pump(0.1)
+assert all(os.path.exists(app._thumb_path(i)) for i in fresh), "thumbnails not written"
+one = fresh[0]
+assert mc.background.read_thumb(app._thumb_path(one), app._thumb_key(one)).getpixel((5, 5)) == colours[0]
+for i in fresh:
+    i["orig"] = i["_final"] = i["_gkey"] = i["_gphoto"] = None          # as after a restart
+app.set_view("All")
+assert app.view_n() != 1 and one.get("_gphoto") is None, "a big board must not be loaded at once"
+t0 = time.time()
+while not all((i.get("_gkey") or [None])[0] == "bg" for i in app.board) and time.time() - t0 < 20:
+    pump(0.1)
+assert all((i.get("_gkey") or [None])[0] == "bg" for i in app.board), "board cells not loaded"
+assert one["orig"] is None, "a big board keeps the full pictures in memory"
+grid = app.grid_job(fresh)()
+assert grid.size == app.grid_job(fresh)().size and grid.width > 300
+gate = mc.threading.Event()
+app.jobs.submit(lambda: gate.wait(20))          # hold the worker back until everything below has happened
+out = tempfile.mkdtemp(prefix="mc_bgjob_")
+real_dir, mc.filedialog.askdirectory = mc.filedialog.askdirectory, lambda **k: out
+app.theme_frame.set(False)
+app.save_all_png(fresh[:3])
+mc.filedialog.askdirectory = real_dir
+real_ask, mc.messagebox.askyesno = mc.messagebox.askyesno, lambda *a, **k: True
+app.set_view("Single")
+app.select_item(fresh[0])
+app.fill_at(5, 5)                               # edited after the export was started
+app.select_item(fresh[1])
+app.image_op("rot_cw")
+app._wait_saved(fresh[1])
+app.delete_many([fresh[2]])
+mc.messagebox.askyesno = real_ask
+assert os.path.exists(os.path.join(mc.SESSION_DIR, fresh[2]["id"] + ".png")), "still needed by the export"
+gate.set()
+finish_jobs()
+pump(0.3)
+files = sorted(os.listdir(out))
+assert len(files) == 3, files
+for n, (fn, colour) in enumerate(zip(files, colours)):
+    with Image.open(os.path.join(out, fn)) as im:
+        assert im.size == (300, 200) and im.convert("RGB").getpixel((150, 100)) == colour, (n, im.size)
+assert fresh[0]["dirty"] and fresh[1]["dirty"], "edited after the export: still unsaved"
+import gc                                       # noqa: E402
+gc.collect()
+app._flush_deletes()
+assert not os.path.exists(os.path.join(mc.SESSION_DIR, fresh[2]["id"] + ".png")), "deleted once it was exported"
+bad = []
+real_err, mc.messagebox.showerror = mc.messagebox.showerror, lambda *a, **k: bad.append(a)
+app._write_img(fresh[0]["orig"], os.path.join(out, "no", "such", "folder.png"))
+finish_jobs()
+pump(0.3)
+mc.messagebox.showerror = real_err
+assert len(bad) == 1, bad
+app.theme_frame.set(True)
+app.pin_image(app.final(fresh[0]))
+app.pins[0].close()
+print("background work OK")
+
 # a window saved on a bigger screen is pulled back inside the work area
 assert mc.fit_geometry("1440x880+600+400", (0, 0, 1366, 728)) == "1366x696+0+0", mc.fit_geometry("1440x880+600+400", (0, 0, 1366, 728))
 assert mc.fit_geometry("1000x600+100+50", (0, 0, 1920, 1040)) == "1000x600+100+50"
@@ -588,5 +731,19 @@ print("window icons:", _hwnd, _u.SendMessageW(_hwnd, 0x007F, 1, None), _u.SendMe
 assert _u.SendMessageW(_hwnd, 0x007F, 1, None) and _u.SendMessageW(_hwnd, 0x007F, 0, None)   # WM_GETICON
 print("window icons OK")
 
-app._shutdown()
+# closing while something is still being saved waits for it, then closes by itself
+gate = mc.threading.Event()
+app._job("test", lambda step: gate.wait(20))
+app.on_close()
+pump(0.3)
+assert root.winfo_exists() and app._close_wait, "must wait for the job"
+gate.set()
+t0 = time.time()
+try:
+    while time.time() - t0 < 10:
+        pump(0.1)
+        root.winfo_exists()                     # raises once the window is gone
+    raise AssertionError("the window did not close")
+except tk.TclError:
+    print("close after saving OK")
 print("ALL OK")

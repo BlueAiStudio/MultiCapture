@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.1
+
+- **The window no longer freezes during long work** ("Not responding"). These now run in the background, with progress in the status line, and you can keep working meanwhile:
+  - copying the board (also the automatic copy after every change): the pictures are read one at a time, so a board with many screenshots needs less memory;
+  - saving, PNG / PDF / Word export, saving before closing, and sending pages to the printer (after the print dialog). They run one after the other. An export contains the screenshots as they were when you started it, even if you edit or delete them meanwhile;
+  - finishing an MP4 recording.
+- **Faster start with a long history**: thumbnails are kept on disk next to the screenshots, and missing ones fill in after the window has opened.
+- **Large boards (more than 16 screenshots in the All view)** appear at once and fill in one by one.
+- Closing the window while something is still being saved waits for it, then closes by itself. Closing a second time offers to close anyway.
+- **Freeze log**: if the window ever stops answering for about 5 seconds, the time, the duration and the function that was running are noted in `freezes.log` in the app's data folder, on this computer only. It contains no pictures, file names or texts and is never sent. When there is one, the File menu shows **Copy the freeze log**, to paste into a bug report.
+- **Fix**: with a dark theme (Night, New Year), the text and the OK / Cancel buttons of some small windows (report title, resize in %, name of a new theme) could hardly be read. They now use the theme's colours; button hover and the language label of the text recognition window are readable too.
+
 ## 1.6.0
 
 - **File menu** (the top bar's Save button is now **File ▾**), with the usual commands and shortcuts:

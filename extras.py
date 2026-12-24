@@ -498,7 +498,7 @@ class OcrDialog:
         w.transient(master)
         top = tk.Frame(w, bg="white")
         top.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(top, text=tr("Language"), bg="white", font=UI).pack(side="left")
+        tk.Label(top, text=tr("Language"), bg="white", fg="#111827", font=UI).pack(side="left")
         self.auto = tr("Auto")
         self.lang_var = tk.StringVar(value=lang or self.auto)
         self.lang_cb = ttk.Combobox(top, textvariable=self.lang_var, state="readonly", width=14,
@@ -1386,28 +1386,54 @@ class VideoRecorder(_RecorderUI):
             self.error = str(ex)
 
     def _finish(self, cancelled):
+        """Ends the recording without holding up the window: the last frames, the sound devices and the end of
+        the video file are each waited for in small steps, then on_done gets the result."""
         if self.closed:
             return
         self.closed = True
         self.stop_ev.set()
-        self.th.join(timeout=5)
-        duration = self.frames / self.fps
-        for tr_ in self.tracks:
-            tr_.stop(duration)
-        try:
-            self.proc.stdin.close()
-        except OSError:
-            pass
-        code = self.proc.wait()
-        if code != 0 and not self.error:
-            self.error = _ffmpeg_error(self.proc, self.errf)
-        self.errf.close()
         self.frame.destroy()
+        self.bar.set(tr("Finishing the recording…"))
+        self._stop_t = time.perf_counter()
+        self._wait_frames(cancelled)
+
+    def _wait_frames(self, cancelled):
+        if self.th.is_alive():
+            if time.perf_counter() - self._stop_t > 5:      # ffmpeg takes no more frames: end it
+                self.proc.kill()
+            self.master.after(30, lambda: self._wait_frames(cancelled))
+            return
+        duration = self.frames / self.fps
+        for t in self.tracks:               # in the thread that opened the sound devices
+            t.stop(duration)
+
+        def close():
+            try:
+                self.proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                code = self.proc.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                code = self.proc.wait() or 1
+            if code != 0 and not self.error:
+                self.error = _ffmpeg_error(self.proc, self.errf)
+            self.errf.close()
+            self.code = code
+        self.th = threading.Thread(target=close, daemon=True)
+        self.th.start()
+        self._wait_file(cancelled, duration)
+
+    def _wait_file(self, cancelled, duration):
+        if self.th.is_alive():
+            self.master.after(30, lambda: self._wait_file(cancelled, duration))
+            return
         self.bar.destroy()
         if cancelled or self.frames == 0:
             shutil.rmtree(self.folder, ignore_errors=True)
             self.on_done(None)
             return
         take = VideoTake(self.folder, self.video, [t.path for t in self.tracks], duration, self.notes)
-        take.error = self.error if code != 0 else None
+        take.error = self.error if self.code != 0 else None
         self.on_done(take)
