@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Draw right after the first capture**: the first time you take a screenshot in the Single view after starting the app, the pen is already selected, so you can mark it at once. After that the tool you are using is kept, whatever you capture or switch to. If you had already picked another drawing tool, that one stays. Can be switched off in **Options ▾ → Pick the pen after the first capture (Single view)**.
+- Going from the Single view to a grid view and back picks the drawing tool you were using again, instead of Select.
+
 ## 1.6.1
 
 - **The window no longer freezes during long work** ("Not responding"). These now run in the background, with progress in the status line, and you can keep working meanwhile:
