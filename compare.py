@@ -16,6 +16,7 @@ from tkinter import ttk
 
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageTk
 
+import single
 from i18n import tr
 
 DIFF_RGB = (229, 57, 53)        # red of the boxes and of the tint
@@ -173,6 +174,8 @@ class CompareWindow:
         w.configure(bg=pal["panel"])
         w.geometry(app.st.get("cmp_geometry", "1100x720"))
         w.minsize(640, 420)
+        w.transient(app.root)       # no taskbar window of its own: a click on the icon then always shows the app
+        w.bind("<Map>", lambda e: e.widget is w and w.after_idle(single.add_maximize_box, w))
         w.protocol("WM_DELETE_WINDOW", self.close)
 
         top = tk.Frame(w, bg=pal["panel"])

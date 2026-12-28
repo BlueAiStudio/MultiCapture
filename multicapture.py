@@ -49,6 +49,7 @@ import extras
 import paint
 import printing
 import report
+import single
 import solid3d
 import themes
 from i18n import LANG, LANGS, detect_lang, guide_text, shortcuts_text, tr
@@ -2625,6 +2626,7 @@ class App:
         self._running = []       # saves, exports and prints in the background (see _job)
         self._close_wait = False     # the window closes when they are finished
         self._closing = False    # saving from the close dialog
+        self._leaving = False    # the window is about to go away
         self._shots = weakref.WeakSet()      # pictures those tasks still have to read (see shot)
         self._late_deletes = []
         self._tick = 0
@@ -7302,6 +7304,8 @@ class App:
                     self.new_capture()
                 elif m[0] == "recapture":
                     self.recapture()
+                elif m[0] == "show":
+                    self.come_to_front()
                 elif m[0] == "hotkey_failed":
                     self.set_status(tr("⚠ Global hotkey Ctrl+Alt+S is used by another program - use the button or Ctrl+N"))
                 elif m[0] == "copied":
@@ -7345,6 +7349,16 @@ class App:
             pass
         finally:                # an error in one message must not stop the loop
             self._poll_job = self.root.after(wait, self._poll)
+
+    def come_to_front(self):
+        """MultiCapture was started again: show this window instead. Not during a capture or a recording,
+        where the window is hidden on purpose."""
+        if self.busy or self._closing:
+            return
+        try:
+            single.bring_to_front(self.root)
+        except Exception as ex:
+            print("come to front", ex)
 
     def on_close(self):
         if self._closing:
@@ -7398,6 +7412,7 @@ class App:
         self._job(tr("Saving"), work, saved, failed, progress=dlg.show)
 
     def _shutdown(self):
+        self._leaving = True      # a copy started now waits until this one is gone
         self.watch.close()
         for key in list(self._jobs):
             j = self._jobs.pop(key)
@@ -7429,9 +7444,14 @@ class App:
 
 
 def main():
+    only = single.SingleInstance(APPDATA)
+    if not only.acquire():
+        return                  # already running: that window comes to the front
     root = tk.Tk()
     app = App(root)
+    only.listen(lambda: app.q.put(("show",)), ready=lambda: not (app._closing or app._leaving))
     root.mainloop()
+    only.release()              # before a restart, or the new process would wait for this one
     if app.restart:
         import subprocess
         args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
