@@ -85,6 +85,7 @@ powershell -ExecutionPolicy Bypass -File install_shortcut.ps1 -Source
 | `multicapture.py` | The application |
 | `extras.py` | Optional features: pin, OCR, scrolling capture, screen recording (GIF / MP4) |
 | `paint.py` | Paint-style tools: fill bucket, eraser on fills, rotate / flip / crop / resize with annotations |
+| `single.py` | Only one running copy: a second start brings the open window to the front |
 | `i18n.py` | Translations (fr / zh) and the user guide |
 | `themes.py` | Theme packs: loading, frames, import / export, online themes |
 | `themes/` | Built-in themes, also the catalog for "Get online themes" |

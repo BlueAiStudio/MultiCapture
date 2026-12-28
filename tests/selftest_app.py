@@ -1,5 +1,6 @@
 """Starts the real app on Windows with every extra feature switched on and drives each feature once
 (used in CI). Run:  python tests/selftest_app.py"""
+import ctypes
 import json
 import math
 import os
@@ -525,6 +526,36 @@ pump(1.5)
 assert not app.busy and app.sel is not first, "recapture did not add a screenshot"
 assert app.sel["size"] == (400, 300) and app.sel["src"] == first["id"], app.sel
 assert app.cmp is not None and app.cmp.b is app.sel
+u32, cmp_hwnd = ctypes.windll.user32, int(app.cmp.win.wm_frame(), 16)
+u32.GetWindow.restype = ctypes.c_void_p
+assert u32.GetWindow(ctypes.c_void_p(cmp_hwnd), 4) == int(root.wm_frame(), 16), "compare window must belong to the main one"
+assert not u32.GetWindowLongW(ctypes.c_void_p(cmp_hwnd), -20) & 0x40000, "compare window has a taskbar button"
+assert u32.GetWindowLongW(ctypes.c_void_p(cmp_hwnd), -16) & 0x10000, "compare window lost its maximize box"
+app.cmp.win.state("zoomed")
+pump(0.4)
+assert app.cmp.win.state() == "zoomed" and app.cmp.win.winfo_width() > 1000 * 0.9, app.cmp.win.geometry()
+app.cmp.win.state("normal")
+app._hide_windows()
+pump(0.3)
+assert not app.cmp.win.winfo_viewable()
+app._show_main()
+app.cmp.show()
+pump(0.3)
+assert app.cmp.win.winfo_viewable() and root.winfo_viewable()
+root.state("iconic")
+pump(0.4)
+root.deiconify()
+pump(0.4)
+assert app.cmp.win.winfo_viewable(), "compare window did not come back with the main window"
+app.busy = True
+root.withdraw()
+app.come_to_front()
+pump(0.2)
+assert root.state() == "withdrawn", "a capture must not be disturbed"
+app.busy = False
+root.deiconify()
+pump(0.2)
+print("compare window belongs to the main window OK")
 app.cmp.mode.set("side")
 app.cmp._mode_changed()
 pump(0.3)

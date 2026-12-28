@@ -4,6 +4,8 @@
 
 - **Draw right after the first capture**: the first time you take a screenshot in the Single view after starting the app, the pen is already selected, so you can mark it at once. After that the tool you are using is kept, whatever you capture or switch to. If you had already picked another drawing tool, that one stays. Can be switched off in **Options ▾ → Pick the pen after the first capture (Single view)**.
 - Going from the Single view to a grid view and back picks the drawing tool you were using again, instead of Select.
+- **Only one MultiCapture at a time**: starting it again (for example with a click on the pinned taskbar icon during a capture, when the window is hidden) no longer opens a second copy. The window that is already open comes to the front instead, and a running capture or recording is not disturbed.
+- **Clicking the taskbar icon shows the window at once**: the Compare window belongs to the main window now and has no taskbar window of its own, so Windows no longer shows two thumbnails to choose from. It stays above the main window and is minimized together with it.
 
 ## 1.6.1
 

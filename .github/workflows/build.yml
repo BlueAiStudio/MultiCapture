@@ -74,7 +74,13 @@ jobs:
           $p = Start-Process -FilePath dist\MultiCapture.exe -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) { throw "exe exited early with code $($p.ExitCode)" }
-          Stop-Process -Id $p.Id -Force
+          # a second start must hand over to the running copy and exit
+          $q = Start-Process -FilePath dist\MultiCapture.exe -PassThru
+          if (-not $q.WaitForExit(30000)) { throw "a second copy of the exe is running" }
+          if ($p.HasExited) { throw "the first copy ended when a second one was started" }
+          # the one-file exe runs as two processes (unpacker + app): end both, or the app goes on running
+          taskkill /PID $p.Id /T /F
+          Wait-Process -Name MultiCapture -Timeout 20 -ErrorAction SilentlyContinue
 
       - name: Smoke test with all extra features switched on
         shell: pwsh
@@ -86,7 +92,9 @@ jobs:
           $p = Start-Process -FilePath dist\MultiCapture.exe -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) { throw "exe exited early with code $($p.ExitCode)" }
-          Stop-Process -Id $p.Id -Force
+          # the one-file exe runs as two processes (unpacker + app): end both, or the app goes on running
+          taskkill /PID $p.Id /T /F
+          Wait-Process -Name MultiCapture -Timeout 20 -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@v4
         with:
