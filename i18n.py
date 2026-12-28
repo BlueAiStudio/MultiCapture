@@ -514,7 +514,7 @@ TR = {
         "Ctrl+P         imprimer\n"
         "Ctrl+Z / Y    annuler / rétablir\n"
         "Ctrl+D         dupliquer l'annotation\n"
-        "Ctrl+A         tout sélectionner (sur la planche : toutes les captures)\n"
+        "Ctrl+A         tout sélectionner : annotations, ou captures (historique / planche)\n"
         "Ctrl / Maj + clic   sélection multiple (annotations ou cartes de l'historique)\n"
         "Maj + glisser  sélectionner des annotations avec un cadre\n"
         "Suppr           supprimer l'annotation (ou la capture)\n"
@@ -539,7 +539,7 @@ TR = {
         "Ctrl+P         打印\n"
         "Ctrl+Z / Y    撤销 / 重做\n"
         "Ctrl+D         复制标注\n"
-        "Ctrl+A         全选标注（拼图视图下：全选截图）\n"
+        "Ctrl+A         全选：图片上的标注，或历史记录 / 拼图里的截图\n"
         "Ctrl / Shift + 点击   多选（标注或历史记录卡片）\n"
         "Shift + 拖动   框选标注\n"
         "Delete          删除标注（或截图）\n"
@@ -557,6 +557,7 @@ TR = {
     # ---------------------------------------------------------------- selecting several (Ctrl / Shift)
     "{n} annotations selected": ("{n} annotations sélectionnées", "已选中 {n} 个标注"),
     "{n} annotation(s) deleted": ("{n} annotation(s) supprimée(s)", "已删除 {n} 个标注"),
+    "Select all screenshots": ("Sélectionner toutes les captures", "全选截图"),
     "{n} annotations selected  ·  drag to move them together · Delete · Ctrl+D · colour and size apply to all  ·  Ctrl / Shift + click adds or removes one":
         ("{n} annotations sélectionnées  ·  glisser pour les déplacer ensemble · Suppr · Ctrl+D · couleur et taille s'appliquent à toutes  ·  Ctrl / Maj + clic ajoute ou retire",
          "已选中 {n} 个标注  ·  拖动可一起移动 · Delete 删除 · Ctrl+D 复制 · 颜色和大小同时修改  ·  Ctrl / Shift + 点击可加选或取消"),
@@ -810,7 +811,7 @@ SHORTCUTS_EN = (
     "Ctrl+P         print\n"
     "Ctrl+Z / Y    undo / redo\n"
     "Ctrl+D         duplicate annotation\n"
-    "Ctrl+A         select all annotations (on the board: all screenshots)\n"
+    "Ctrl+A         select all: annotations, or screenshots (history / board)\n"
     "Ctrl / Shift + click   select several (annotations or history cards)\n"
     "Shift + drag   select annotations with a box\n"
     "Delete          delete annotation (or screenshot)\n"
@@ -850,7 +851,7 @@ MultiCapture keeps every screenshot you take. Arrange several of them on one boa
 - Drag a cell onto another cell to swap their positions.
 - Double-click a cell to open that screenshot in Single view for editing.
 - Right-click a history card → "Move to end of board" to bring an older screenshot back into the board.
-- Several screenshots at once: Ctrl + click history cards (or board cells) to add or remove them, Shift + click to take every card between the last one clicked and this one, Ctrl+A on the board to take all. Then right-click one of them: Copy together as one picture, Compare these two, Put at the end of the board, Save as PNG files, Save in one PDF or Delete. The Delete key deletes them all (after one confirmation), Esc ends the selection.
+- Several screenshots at once: Ctrl + click history cards (or board cells) to add or remove them, Shift + click to take every card between the last one clicked and this one, Ctrl+A after a click in the history (or on the board) to take all. Then right-click one of them: Copy together as one picture, Compare these two, Put at the end of the board, Save as PNG files, Save in one PDF or Delete. The Delete key deletes them all (after one confirmation), Esc ends the selection.
 - Drag pictures in from Explorer or a web browser (onto the image or the history). A dialog asks what to do: Merge with the other screenshots (added to the board), Open on its own (kept out of the board – right-click its card → "Add to board" later), or Float on top of the current screenshot.
 - Float on top: the picture lies over the screenshot like an annotation. With Select, drag it to move, drag a corner to resize (proportions kept), set a border and the opacity in the PICTURE section, Delete removes it. It is merged into the screenshot when copying or saving. Right-click another history card → "Float on top of the current screenshot" does the same with one of your screenshots.
 - Delete ▾: delete the selected screenshot (Delete key), the screenshots of the current board, or ALL screenshots at once (Ctrl+Shift+Delete). You are asked to confirm, with a warning if some were never saved to a file.
@@ -953,7 +954,7 @@ MultiCapture conserve toutes vos captures d'écran. Disposez-en plusieurs sur un
 - Faites glisser une case sur une autre pour échanger leurs positions.
 - Double-cliquez sur une case pour ouvrir la capture en vue Unique et la modifier.
 - Clic droit sur une carte de l'historique → « Placer en fin de planche » pour remettre une ancienne capture dans la planche.
-- Plusieurs captures à la fois : Ctrl + clic sur les cartes de l'historique (ou les cases de la planche) pour les ajouter ou les retirer, Maj + clic pour prendre toutes les cartes entre la dernière cliquée et celle-ci, Ctrl+A sur la planche pour tout prendre. Puis clic droit sur l'une d'elles : Copier ensemble en une seule image, Comparer ces deux captures, Placer en fin de planche, Enregistrer en fichiers PNG, Enregistrer dans un seul PDF ou Supprimer. La touche Suppr les supprime toutes (après une confirmation), Échap annule la sélection.
+- Plusieurs captures à la fois : Ctrl + clic sur les cartes de l'historique (ou les cases de la planche) pour les ajouter ou les retirer, Maj + clic pour prendre toutes les cartes entre la dernière cliquée et celle-ci, Ctrl+A après un clic dans l'historique (ou sur la planche) pour tout prendre. Puis clic droit sur l'une d'elles : Copier ensemble en une seule image, Comparer ces deux captures, Placer en fin de planche, Enregistrer en fichiers PNG, Enregistrer dans un seul PDF ou Supprimer. La touche Suppr les supprime toutes (après une confirmation), Échap annule la sélection.
 - Glissez des images depuis l'Explorateur ou un navigateur web (sur l'image ou sur l'historique). Une fenêtre demande quoi faire : Fusionner avec les autres captures (ajoutées à la planche), Ouvrir à part (hors de la planche – clic droit sur sa carte → « Ajouter à la planche » plus tard), ou Superposer sur la capture actuelle.
 - Superposer : l'image est posée sur la capture comme une annotation. Avec Sélection, faites-la glisser pour la déplacer, tirez un coin pour la redimensionner (proportions conservées), réglez bordure et opacité dans la section IMAGE ; Suppr l'enlève. Elle est fusionnée avec la capture à la copie ou à l'enregistrement. Clic droit sur une autre carte de l'historique → « Superposer sur la capture actuelle » fait de même avec une de vos captures.
 - Supprimer ▾ : supprimer la capture sélectionnée (touche Suppr), les captures de la planche actuelle, ou TOUTES les captures d'un coup (Ctrl+Maj+Suppr). Une confirmation est demandée, avec un avertissement si certaines n'ont jamais été enregistrées.
@@ -1056,7 +1057,7 @@ MultiCapture 会保留你截的每一张图。可以把多张截图放在同一�
 - 把一个格子拖到另一个格子上，即可交换两张截图的位置。
 - 双击格子，可切换到单张视图进行编辑。
 - 在历史记录卡片上右键 →「移到拼图最后」，可以把较早的截图重新放进拼图。
-- 一次选多张截图：按住 Ctrl 点击历史记录卡片（或拼图里的格子）可以加选或取消，按住 Shift 点击会选中上次点击的卡片到这张之间的全部卡片，在拼图视图按 Ctrl+A 全选。然后在其中一张上右键：合成一张图复制、对比这两张、移到拼图最后、保存为 PNG 文件、保存为一个 PDF 或删除。按 Delete 键会把选中的全部删除（确认一次），按 Esc 取消多选。
+- 一次选多张截图：按住 Ctrl 点击历史记录卡片（或拼图里的格子）可以加选或取消，按住 Shift 点击会选中上次点击的卡片到这张之间的全部卡片，点一下历史记录（或拼图）后按 Ctrl+A 全选。然后在其中一张上右键：合成一张图复制、对比这两张、移到拼图最后、保存为 PNG 文件、保存为一个 PDF 或删除。按 Delete 键会把选中的全部删除（确认一次），按 Esc 取消多选。
 - 可以从资源管理器或浏览器把图片直接拖进来（拖到图片区或历史记录上）。会弹出选择框：「和现有其他图片合并」（加入拼图）、「单独打开」（不放进拼图，之后可在卡片上右键 →「加入拼图」），或「悬浮到当前图片上」。
 - 悬浮：图片像标注一样放在截图上面。用「选择」工具拖动可移动，拖角可缩放（保持比例），在右侧「图片」栏可设置边框和不透明度，按 Delete 删除。复制或保存时会和截图合并成一张图。在另一张历史卡片上右键 →「悬浮到当前图片上」，也可以把自己的截图叠加上去。
 - 「删除 ▾」菜单：可以删除选中的截图（Delete 键）、删除当前拼图里的截图，或一次删除全部截图（Ctrl+Shift+Delete）。删除前会让你确认，如果有截图还没保存成文件，也会提醒你。

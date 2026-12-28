@@ -256,6 +256,32 @@ assert len(app.picked_items()) == 1
 app._card_click(Ev(0, 0, CTRL), items[0])
 app._card_click(Ev(0, 0), items[1])             # plain click: only that one again
 assert app.picked_items() == [items[1]]
+# Ctrl+A: what was clicked last decides, the history or the picture
+it = app.sel
+kept = it["objs"]
+it["objs"] = [app._new_obj("rect", box=[20, 20, 80, 60])]
+app._card_click(Ev(0, 0), it)
+app.select_obj(it["objs"][0])
+app.on_key(Key("a", CTRL))
+assert app.picked_items() == items and app.sel is it and app.sel_obj is None
+app.on_key(Key("Escape"))
+assert app.picked_items() == [it]
+app.on_press(at(5, 5))
+app.on_release(at(5, 5))
+app.on_key(Key("a", CTRL))
+assert app.selected_objs() == it["objs"] and app.picked_items() == [it]
+app.select_obj(None)
+it["objs"] = []                                 # nothing drawn on the picture: the screenshots
+app.on_key(Key("a", CTRL))
+assert app.picked_items() == items
+app.on_key(Key("Escape"))
+app.set_view("2×2")
+app.on_key(Key("a", CTRL))
+assert app.picked_items() == items
+app.on_key(Key("Escape"))
+app.set_view("Single")
+it["objs"] = kept
+app.select_item(items[1])
 app.board[:] = board_before
 app._save_board()
 pump(0.2)

@@ -2595,6 +2595,7 @@ class App:
         self.sel_obj = None      # selected annotation (the "primary" one when several are selected)
         self.multi = []          # all selected annotations (Ctrl / Shift + click, Shift + drag a box, Ctrl+A)
         self.sel_items = []      # screenshots selected together in the history (Ctrl / Shift + click)
+        self._in_history = False   # last click was in the history: Ctrl+A takes the screenshots, not the annotations
         self._sel_anchor = None  # where a Shift + click range in the history starts
         self.drag = None
         self.building = None     # polyline / polygon / angle in progress
@@ -2840,6 +2841,8 @@ class App:
         self.list_frame = tk.Frame(self.list_canvas, bg=PANEL)
         self.list_win = self.list_canvas.create_window((0, 0), window=self.list_frame, anchor="nw")
         self.list_frame.bind("<Configure>", lambda e: self.list_canvas.configure(scrollregion=self.list_canvas.bbox("all")))
+        for w in (self.list_canvas, self.list_frame):
+            w.bind("<Button-1>", lambda e: self._focus_history())
         self.list_canvas.bind("<Configure>", lambda e: self.list_canvas.itemconfigure(self.list_win, width=e.width))
         self.cards = {}
 
@@ -3672,6 +3675,7 @@ class App:
     def _add_item(self, img, **kw):
         it = self.new_item(img, **kw)
         self.items.insert(0, it)
+        self._in_history = False
         self.board.append(it)
         self._persist_new(it)
         self._prune()
@@ -3966,7 +3970,7 @@ class App:
         cap.pack(fill="x")
         for w in (fr, img, cap):
             w.bind("<Button-1>", lambda e, i=it: self._card_click(e, i))
-            w.bind("<Double-Button-1>", lambda e, i=it: (self.set_view("Single"), self.select_item(i)))
+            w.bind("<Double-Button-1>", lambda e, i=it: self._card_open(i))
             w.bind("<Button-3>", lambda e, i=it: self._card_menu(e, i))
         self.cards[it["id"]] = (fr, img, cap)
         self._card_caption(it)
@@ -4016,6 +4020,9 @@ class App:
         anchor = self._sel_anchor
         if cur is not self.sel:
             self.select_item(cur)
+        elif len(items) > 1 and self.sel_obj:      # Delete and Esc now mean the screenshots
+            self.select_obj(None)
+            self.render()
         self._sel_anchor = anchor if anchor in self.items else cur
         self.sel_items = items
         self._update_cards()
@@ -4026,8 +4033,33 @@ class App:
         if n > 1:
             self.set_status(tr("{n} screenshots selected  ·  right-click for what to do with them · Delete removes them", n=n))
 
+    def _focus_history(self):
+        self.canvas.focus_set()            # out of the notes / a text being typed, so the shortcuts work
+        self._in_history = True
+
+    def _card_open(self, it):
+        self.set_view("Single")
+        self.select_item(it)
+        self._in_history = False
+
+    def select_all_items(self):
+        self.commit_edit()
+        self.cancel_building()
+        self.select_items(list(self.items))
+        if self.view_n() != 1:
+            self.render()                  # the board outlines its selected cells
+
+    def select_all(self):
+        """Ctrl+A, like in Windows: everything in the part last clicked. That is the screenshots in the history
+        and on a board, the annotations on an open picture (or the screenshots when it has none)."""
+        if self.view_n() == 1 and not self._in_history and self.sel and self.sel["objs"]:
+            self.select_all_objs()
+        else:
+            self.select_all_items()
+
     def _card_click(self, e, it):
         """Click = open; Ctrl + click = add / remove; Shift + click = everything from the last clicked one."""
+        self._focus_history()
         ctrl, shift = bool(e.state & 0x4), bool(e.state & 0x1)
         cur = self.picked_items()
         if shift and self._sel_anchor in self.items:
@@ -4114,6 +4146,8 @@ class App:
         else:
             m.add_command(label=tr("Add to board"), command=lambda: self._board_to_end(it))
         m.add_separator()
+        if len(self.items) > 1:
+            m.add_command(label=tr("Select all screenshots"), command=self.select_all_items)
         m.add_command(label=tr("Delete"), command=lambda: self.delete_item(it))
         m.add_command(label=tr("Delete ALL screenshots…"), command=lambda: self.delete_many(list(self.items)))
         m.tk_popup(e.x_root, e.y_root)
@@ -4659,6 +4693,7 @@ class App:
             "picker": "  ·  click the picture to take its colour",
             "crop": "  ·  drag the part to keep · Ctrl+Z undoes",
         }.get(t, "")))
+        self._in_history = False
         self.canvas.focus_set()
 
     def _update_panel(self):
@@ -5761,6 +5796,7 @@ class App:
 
     def on_press(self, e):
         self.canvas.focus_set()
+        self._in_history = False
         if self.view_n() != 1:
             self._board_press(e)
             return
@@ -6160,10 +6196,7 @@ class App:
             elif ks == "d":
                 self.dup_obj()
             elif ks == "a":
-                if self.view_n() == 1:
-                    self.select_all_objs()
-                else:
-                    self.select_items(list(self.items))
+                self.select_all()
             elif ks == "o":
                 self.open_files()
             elif ks == "p" and not shift:
