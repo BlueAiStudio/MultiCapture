@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Ctrl+A selects everything where you last clicked**, like in Windows. After a click in the history (or on a board) it selects all screenshots, now also in the Single view; after a click on the picture it selects all its annotations, or all screenshots when the picture has none. In a text it still selects the text. **Select all screenshots** is also in the right-click menu of a history card. On a board, the selected cells are outlined at once.
+- A click in the history leaves the notes field, so keyboard shortcuts work right after it.
 - **Draw right after the first capture**: the first time you take a screenshot in the Single view after starting the app, the pen is already selected, so you can mark it at once. After that the tool you are using is kept, whatever you capture or switch to. If you had already picked another drawing tool, that one stays. Can be switched off in **Options ▾ → Pick the pen after the first capture (Single view)**.
 - Going from the Single view to a grid view and back picks the drawing tool you were using again, instead of Select.
 - **Only one MultiCapture at a time**: starting it again (for example with a click on the pinned taskbar icon during a capture, when the window is hidden) no longer opens a second copy. The window that is already open comes to the front instead, and a running capture or recording is not disturbed.
