@@ -80,9 +80,12 @@ so you can compare, arrange, annotate and paste several screenshots at once, wit
 Free and open source (MIT). No account, no ads, no tracking. Your screenshots never leave your computer.
 
 **What's new in this version:**
-The window no longer freezes while it copies a large board, saves, exports to PDF or Word, or prints: this work now runs
-in the background with its progress shown. The app starts faster with a long history. Closing the window waits until
-running saves are finished. Small windows such as the report title are easy to read with dark themes.
+Draw right away: after your first single screenshot the pen is already selected (can be switched off in Options).
+Ctrl+A selects all screenshots, or all annotations of the picture you clicked. Only one MultiCapture runs at a time:
+starting it again, or clicking its taskbar icon, brings the open window to the front.
+The window no longer freezes while it copies a large board, saves, exports to PDF or Word, or prints: this work runs in
+the background with its progress shown. The app starts faster with a long history, and small windows such as the report
+title are easy to read with dark themes.
 
 **Product features** (one per line, max 200 characters each):
 - Keeps every screenshot in a history panel instead of overwriting the last one
@@ -126,7 +129,8 @@ running saves are finished. Small windows such as the report title are easy to r
 免费开源（MIT）。无需账号、无广告、不跟踪。你的截图不会离开你的电脑。
 
 **此版本的新增内容：**
-复制大看板、保存、导出 PDF 或 Word、打印时，窗口不再卡住：这些工作改在后台进行，并显示进度。历史截图很多时启动更快。关闭窗口时会等正在进行的保存完成。使用深色主题时，报告标题等小弹窗的文字更清楚。
+截完第一张单张截图后自动选中画笔，可以马上标注（可在“选项”里关闭）。Ctrl+A 全选：点过历史栏就选中全部截图，点过图片就选中图上的全部标注。同一时间只运行一个 MultiCapture：再次启动或点任务栏图标，会把已打开的窗口显示到最前面。
+复制大看板、保存、导出 PDF 或 Word、打印时，窗口不再卡住：这些工作改在后台进行，并显示进度。历史截图很多时启动更快。使用深色主题时，报告标题等小弹窗的文字更清楚。
 
 **产品功能：**
 - 每张截图都保留在历史面板里，不会覆盖上一张
@@ -175,10 +179,12 @@ panneau d'historique : comparez, disposez, annotez et collez plusieurs captures 
 Gratuit et open source (MIT). Sans compte, sans publicité, sans suivi. Vos captures ne quittent jamais votre ordinateur.
 
 **Nouveautés de cette version :**
+Dessinez tout de suite : après votre première capture unique, le stylo est déjà sélectionné (désactivable dans Options).
+Ctrl+A sélectionne toutes les captures, ou toutes les annotations de l'image sur laquelle vous avez cliqué. Un seul
+MultiCapture à la fois : le relancer, ou cliquer sur son icône dans la barre des tâches, ramène la fenêtre au premier plan.
 La fenêtre ne se fige plus pendant la copie d'un grand tableau, l'enregistrement, l'export en PDF ou Word et
 l'impression : ce travail se fait en arrière-plan, avec sa progression. Démarrage plus rapide avec un long historique.
-La fermeture attend la fin des enregistrements en cours. Les petites fenêtres, comme le titre du rapport, se lisent
-bien avec les thèmes sombres.
+Les petites fenêtres, comme le titre du rapport, se lisent bien avec les thèmes sombres.
 
 **Fonctionnalités du produit :**
 - Garde chaque capture dans un historique au lieu d'écraser la précédente

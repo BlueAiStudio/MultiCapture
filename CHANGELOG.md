@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.2
 
 - **Ctrl+A selects everything where you last clicked**, like in Windows. After a click in the history (or on a board) it selects all screenshots, now also in the Single view; after a click on the picture it selects all its annotations, or all screenshots when the picture has none. In a text it still selects the text. **Select all screenshots** is also in the right-click menu of a history card. On a board, the selected cells are outlined at once.
 - A click in the history leaves the notes field, so keyboard shortcuts work right after it.

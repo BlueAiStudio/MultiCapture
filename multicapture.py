@@ -64,7 +64,7 @@ REC_FPS = [5, 10, 15]
 DELAY_KEYS = ["No delay", "3 s", "5 s", "10 s"]
 
 APP_NAME = "MultiCapture"
-VERSION = "1.6.1"
+VERSION = "1.6.2"
 # Full-size screenshots kept in RAM at once; older ones are reloaded from the session folder on demand.
 MAX_LOADED = 16
 THUMB_NOW = 12_000_000      # pixels: thumbnails of larger screenshots are made in the background
